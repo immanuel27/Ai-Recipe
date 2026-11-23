@@ -27,11 +27,14 @@ import { PAYMENTS_ENABLED } from "@/lib/flags"
 export function DetailsStep({ footer }: { footer: React.ReactNode }) {
   const { register, control, formState } = useFormContext<ListingFormValues>()
   const { errors } = formState
-  const [postType, tools, media] = useWatch({ control, name: ["postType", "tools", "media"] })
+  const [postType, tools, media, proofShots] = useWatch({ control, name: ["postType", "tools", "media", "proofShots"] })
   const options = toolsForPostType(postType)
   const proofHint = tools.length === 1 ? getTool(tools[0]!)?.proofHint : undefined
   // Optional, but it's how a post gets Verified (worth suggesting for untagged uploads)
   const untagged = needsProofLink({ postType, media })
+  // Screenshots are for motion graphics (rendered from code, so no share link or AI tag).
+  // Older posts that already have some keep seeing them.
+  const showShots = postType === "motion" || proofShots.length > 0
 
   return (
     <div className="flex flex-col gap-8">
@@ -105,9 +108,11 @@ export function DetailsStep({ footer }: { footer: React.ReactNode }) {
                 {...register("proofUrl")}
               />
               <FieldError errors={[errors.proofUrl]} />
-              <ProofShotsField describedBy="proofUrl-hint" />
+              {showShots && <ProofShotsField describedBy="proofUrl-hint" />}
               <FieldDescription id="proofUrl-hint">
-                Add a share link or up to 3 screenshots (your chat, terminal or project) to get the{" "}
+                {showShots
+                  ? "Add a share link or up to 3 screenshots (your chat, terminal or project) to get the "
+                  : "Add the share link from your AI tool to get the "}
                 <strong>Verified</strong> badge.{" "}
                 {untagged && "Your file has no AI tag, so this is the best way to show it's AI-made. "}
                 {proofHint && `${proofHint} `}

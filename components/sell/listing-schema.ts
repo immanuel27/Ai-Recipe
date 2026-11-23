@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { PAYMENTS_ENABLED } from "@/lib/flags"
+import { isRealPrompt, looksLikeJunk } from "@/lib/junk-text"
 import { TOOLS, isProofLinkForAny, listingTools, parseHttpsUrl, toolKind, toolsForPostType } from "@/lib/mock/tools"
 import type { Listing, PostType, ToolId } from "@/lib/types"
 
@@ -30,8 +31,17 @@ export const listingSchema = z
         .object({ method: z.enum(["c2pa", "iptc", "generator"]), detail: z.string() })
         .optional(),
     }),
-    title: z.string().trim().min(4, "At least 4 characters.").max(80, "80 characters max."),
-    description: z.string().trim().max(280, "280 characters max."),
+    title: z
+      .string()
+      .trim()
+      .min(4, "At least 4 characters.")
+      .max(80, "80 characters max.")
+      .refine((t) => !looksLikeJunk(t), "Give your post a real title."),
+    description: z
+      .string()
+      .trim()
+      .max(280, "280 characters max.")
+      .refine((t) => !looksLikeJunk(t), "Describe what you made in a few real words."),
     /** Every tool used, main one first */
     tools: z.array(z.enum(TOOL_IDS)).min(1, "Choose at least one tool.").max(5, "Up to 5 tools."),
     /** Private: the tool's share link for the generation, chat or project. Only the team checks it. */
@@ -63,6 +73,10 @@ export const listingSchema = z
           .refine((p) => !!p.fileUrl || p.text.length >= 10, {
             path: ["text"],
             message: "Paste the full prompt, or attach a PDF.",
+          })
+          .refine((p) => !!p.fileUrl || p.text.length < 10 || isRealPrompt(p.text), {
+            path: ["text"],
+            message: "Paste the real prompt you used: the words you gave the AI.",
           })
       )
       .min(1, "Add at least one prompt."),

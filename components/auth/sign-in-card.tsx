@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeftIcon, CheckIcon, CopyIcon, ExternalLinkIcon, MailIcon } from "lucide-react"
+import { ArrowLeftIcon, MailIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -62,7 +62,6 @@ export function SignInCard() {
     () => "" // server render: assume a normal browser
   )
   const inApp = React.useMemo(() => detectInAppBrowser(userAgent), [userAgent])
-  const [tryHereAnyway, setTryHereAnyway] = React.useState(false)
 
   React.useEffect(() => {
     if (inApp) track("in_app_browser_seen", { app: inApp.app, os: inApp.os })
@@ -214,11 +213,7 @@ export function SignInCard() {
         </CardDescription>
       </CardHeader>
 
-      {shownStep === "method" && inApp && !tryHereAnyway && (
-        <OpenInBrowser inApp={inApp} onTryHere={() => setTryHereAnyway(true)} />
-      )}
-
-      {shownStep === "method" && (!inApp || tryHereAnyway) && (
+      {shownStep === "method" && (
         <CardFooter className="flex-col items-stretch gap-3">
           {/* Google is the fast path, so it's the prominent one (brand colour); email is secondary */}
           <Button size="pill" className="w-full bg-brand text-brand-foreground hover:bg-brand/85" onClick={continueWithGoogle}>
@@ -236,6 +231,7 @@ export function SignInCard() {
             </Button>
           )}
           {error && <FieldError className="text-center">{error}</FieldError>}
+          {inApp && <InAppHint inApp={inApp} />}
           <p className="pt-1 text-center text-xs text-muted-foreground">
             {!supabaseConfigured
               ? "Demo sign-in. Nothing leaves your browser."
@@ -330,67 +326,29 @@ export function SignInCard() {
 }
 
 /**
- * Shown instead of the Google button inside social apps: one step to reach a real browser.
- * Android gets a one-tap "Open in Chrome"; iPhone can't be opened from a page, so it gets the steps.
+ * Inside social apps (X, Instagram…) Google sign-in often fails, so under the Google button we
+ * add one quiet line of help. Android gets a link that opens Chrome; iPhone gets the ⋯ menu step.
  */
-function OpenInBrowser({ inApp, onTryHere }: { inApp: InAppBrowser; onTryHere: () => void }) {
-  const [copied, setCopied] = React.useState(false)
-  const browser = inApp.os === "ios" ? "Safari" : inApp.os === "android" ? "Chrome" : "your browser"
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(window.location.href)
-      setCopied(true)
-      track("open_in_browser_clicked", { app: inApp.app, os: inApp.os, how: "copy" })
-      toast.success("Link copied. Paste it in your browser.")
-    } catch {
-      toast.error("Couldn't copy. Use the ⋯ menu instead.")
-    }
+function InAppHint({ inApp }: { inApp: InAppBrowser }) {
+  if (inApp.os === "android") {
+    return (
+      <p className="text-center text-xs text-muted-foreground">
+        Not working in the {inApp.app} app?{" "}
+        <a
+          href={openInChromeUrl(window.location.href)}
+          onClick={() => track("open_in_browser_clicked", { app: inApp.app, os: inApp.os })}
+          className="text-link underline underline-offset-2"
+        >
+          Open in Chrome
+        </a>
+      </p>
+    )
   }
-
   return (
-    <CardFooter className="flex-col items-stretch gap-3">
-      <div className="rounded-lg bg-muted p-4 text-sm">
-        <p className="font-semibold">Open Ai Recipy in {browser} to sign in</p>
-        <p className="mt-1 text-muted-foreground">
-          Google doesn&apos;t allow sign-in inside the {inApp.app} app.
-          {inApp.os === "android" ? " One tap and you're there." : ""}
-        </p>
-        {inApp.os !== "android" && (
-          <ol className="mt-3 list-decimal space-y-1 pl-5">
-            <li>
-              Tap <span className="font-semibold">⋯</span> at the top or bottom of this screen
-            </li>
-            <li>
-              Choose <span className="font-semibold">Open in {inApp.os === "ios" ? "Safari" : "browser"}</span>
-            </li>
-          </ol>
-        )}
-      </div>
-      {inApp.os === "android" ? (
-        <Button size="pill" className="w-full" asChild>
-          <a
-            href={openInChromeUrl(window.location.href)}
-            onClick={() => track("open_in_browser_clicked", { app: inApp.app, os: inApp.os, how: "chrome" })}
-          >
-            <ExternalLinkIcon aria-hidden />
-            Open in Chrome
-          </a>
-        </Button>
-      ) : (
-        <Button size="pill" className="w-full" onClick={copyLink}>
-          {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-          {copied ? "Link copied" : "Copy link"}
-        </Button>
-      )}
-      <button
-        type="button"
-        onClick={onTryHere}
-        className="text-center text-xs text-muted-foreground underline underline-offset-2"
-      >
-        Try signing in here anyway
-      </button>
-    </CardFooter>
+    <p className="text-center text-xs text-muted-foreground">
+      Not working in the {inApp.app} app? Tap <span className="font-semibold">⋯</span> and choose{" "}
+      <span className="font-semibold">Open in {inApp.os === "ios" ? "Safari" : "browser"}</span>.
+    </p>
   )
 }
 

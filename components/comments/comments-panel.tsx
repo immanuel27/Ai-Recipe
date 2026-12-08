@@ -2,11 +2,14 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { toast } from "sonner"
 import { track } from "@/lib/analytics"
 
 import { CommentsIcon, DeleteIcon, SendIcon, SpinnerIcon } from "@/components/icons"
 import { useAppStore, userCreatorId } from "@/components/providers/app-store"
+import { signUpHref } from "@/components/auth/use-require-account"
+import { Button } from "@/components/ui/button"
 import { CreatorAvatar } from "@/components/shared/creator-avatar"
 import { Textarea } from "@/components/ui/textarea"
 import { addComment, deleteComment, fetchComments, type PostComment } from "@/lib/supabase/comments"
@@ -33,7 +36,10 @@ export function CommentsPanel({
   className?: string
   autoFocus?: boolean
 }) {
-  const { user } = useAppStore()
+  const { user, hydrated } = useAppStore()
+  const pathname = usePathname()
+  // Comments are for members: signed-out visitors get a sign-up button instead
+  const signedIn = hydrated && !!user
   const [comments, setComments] = React.useState<PostComment[] | null>(null)
   const [failed, setFailed] = React.useState(false)
   const [text, setText] = React.useState("")
@@ -41,7 +47,7 @@ export function CommentsPanel({
   const isCreator = !!user && listing.creatorId === userCreatorId(user.username)
 
   React.useEffect(() => {
-    if (!supabaseConfigured) return
+    if (!supabaseConfigured || !signedIn) return
     let cancelled = false
     fetchComments(listing.id).then(
       (c) => {
@@ -55,7 +61,7 @@ export function CommentsPanel({
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load once per post
-  }, [listing.id])
+  }, [listing.id, signedIn])
 
   async function send(e: React.FormEvent) {
     e.preventDefault()
@@ -90,6 +96,20 @@ export function CommentsPanel({
 
   if (!supabaseConfigured) {
     return <p className={cn("text-sm text-muted-foreground", className)}>Comments are available on the live site.</p>
+  }
+
+  if (hydrated && !user) {
+    return (
+      <div className={cn("flex flex-col items-center gap-4 py-8 text-center", className)}>
+        <CommentsIcon aria-hidden className="size-8 text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Sign up free to read the comments and join in.</p>
+        <Button asChild size="pill">
+          <Link href={signUpHref("join", pathname)} onClick={() => track("signup_prompted", { reason: "join" })}>
+            Sign up to comment
+          </Link>
+        </Button>
+      </div>
+    )
   }
 
   return (

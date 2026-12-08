@@ -15,8 +15,21 @@ const ABOUT = [
   { icon: UploadIcon, title: "Share yours", text: "Post your own AI work with the recipe behind it." },
 ]
 
-/** The front door: everyone signs up here before using the site (see proxy.ts). */
-export default function SignInPage() {
+/** The line under the headline, for why they were sent here (`?reason=`, see useRequireAccount) */
+const REASON_LINE: Record<string, string> = {
+  recipe: "Sign up free to get this recipe: the prompts, the AI model and every step.",
+  post: "Sign up free to post your recipe and show how you made it.",
+  join: "Sign up free to like, save, comment and follow creators.",
+}
+
+/**
+ * Sign in or sign up. Browsing is open to everyone; people land here when they
+ * unlock a recipe, post, or like/save/comment/follow, then go back (`?next=`).
+ */
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ reason?: string | string[] }> }) {
+  const { reason } = await searchParams
+  const line =
+    (typeof reason === "string" && REASON_LINE[reason]) || "Create your account and start making work worth envying."
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-8 px-4 py-12 md:py-16">
       <div className="flex max-w-xl flex-col items-center gap-3 text-center">
@@ -28,7 +41,7 @@ export default function SignInPage() {
         {/* The card below holds the page h1 */}
         <p className="type-headline text-balance">Every masterpiece has a recipe.</p>
         <p className="type-read text-balance text-muted-foreground">
-          Create your account and start making work worth envying.
+          {line}
         </p>
       </div>
       <Suspense>

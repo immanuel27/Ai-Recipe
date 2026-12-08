@@ -15,6 +15,7 @@ import {
   RecipeSettingsIcon,
 } from "@/components/icons"
 import { BuyDialog } from "@/components/listing/buy-dialog"
+import { unlockHref, useRequireAccount } from "@/components/auth/use-require-account"
 import { useOwnedRecipe } from "@/components/shared/use-owned-recipe"
 import { useAppStore, userCreatorId } from "@/components/providers/app-store"
 import { MediaImage } from "@/components/shared/media-image"
@@ -42,6 +43,7 @@ const TAKE_SPREAD = [
 /** What you're buying with a shot: its recipe, what's locked, and the unlock. */
 export function RecipeCard({ listing: baseListing, className }: { listing: Listing; className?: string }) {
   const { user, purchased, purchase } = useAppStore()
+  const requireAccount = useRequireAccount()
   const [buying, setBuying] = React.useState(false)
   const owned =
     purchased.includes(baseListing.slug) || (!!user && baseListing.creatorId === userCreatorId(user.username))
@@ -50,6 +52,8 @@ export function RecipeCard({ listing: baseListing, className }: { listing: Listi
   const { prompts, settings, editStack, failures } = listing.recipe
 
   function unlock() {
+    // Signed out: sign up, then land on the recipe page with it unlocked
+    if (!requireAccount("recipe", unlockHref(listing.slug))) return
     if (listing.price === 0) {
       purchase(listing.slug)
       toast.success("Recipe unlocked")
@@ -185,6 +189,7 @@ export function RecipeCard({ listing: baseListing, className }: { listing: Listi
  */
 function CopyPromptButton({ listing, owned, onBuy }: { listing: Listing; owned: boolean; onBuy: () => void }) {
   const { purchase } = useAppStore()
+  const requireAccount = useRequireAccount()
   const router = useRouter()
   const [state, setState] = React.useState<"idle" | "copying" | "copied">("idle")
 
@@ -196,6 +201,7 @@ function CopyPromptButton({ listing, owned, onBuy }: { listing: Listing; owned: 
 
   async function copy() {
     if (state === "copying") return
+    if (!owned && !requireAccount("recipe", unlockHref(listing.slug))) return
     if (!owned && listing.price > 0) return onBuy()
     setState("copying")
     const result = await copyPrompt(listing)

@@ -18,6 +18,7 @@ import {
   SoundIcon,
 } from "@/components/icons"
 import { RecipeCard } from "@/components/discover/recipe-card"
+import { useRequireAccount } from "@/components/auth/use-require-account"
 import { useAppStore, userCreatorId } from "@/components/providers/app-store"
 import { CreatorAvatar } from "@/components/shared/creator-avatar"
 import { LikeBurst } from "@/components/shared/like-burst"
@@ -117,6 +118,7 @@ export function RecipeModal({
 
 function ModalBody({ listing, creator, close }: { listing: Listing; creator?: Creator; close: () => void }) {
   const { user, hydrated, saved, toggleSave, following, toggleFollow } = useAppStore()
+  const requireAccount = useRequireAccount()
   const like = useLike(listing)
   const [pop, setPop] = React.useState(0)
   const isSaved = saved.includes(listing.slug)
@@ -157,7 +159,7 @@ function ModalBody({ listing, creator, close }: { listing: Listing; creator?: Cr
               {hydrated && !isOwner && (
                 <button
                   type="button"
-                  onClick={() => toggleFollow(creator.id)}
+                  onClick={() => requireAccount("join") && toggleFollow(creator.id)}
                   aria-pressed={isFollowing}
                   className="glass-button flex h-9 items-center gap-2 rounded-full px-4 type-body font-semibold"
                 >
@@ -190,7 +192,7 @@ function ModalBody({ listing, creator, close }: { listing: Listing; creator?: Cr
           </button>
           <button
             type="button"
-            onClick={() => saveToast(toggleSave(listing.slug))}
+            onClick={() => requireAccount("join") && saveToast(toggleSave(listing.slug))}
             aria-pressed={isSaved}
             aria-label={isSaved ? "Remove from saved" : "Save"}
             className={round}

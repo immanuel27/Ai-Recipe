@@ -13,6 +13,7 @@ import { MediaCreditLine } from "@/components/listing/media-credit"
 import { PurchaseCard } from "@/components/listing/purchase-card"
 import { RecipeBreadcrumb } from "@/components/listing/recipe-breadcrumb"
 import { WhatsInside } from "@/components/listing/whats-inside"
+import { unlockHref, useRequireAccount } from "@/components/auth/use-require-account"
 import { CommentsPanel } from "@/components/comments/comments-panel"
 import { MasonryTile } from "@/components/explore/masonry-tile"
 import { InsetPanel } from "@/components/shared/inset-panel"
@@ -30,7 +31,8 @@ export function ListingDetail({
   creator: Creator
   more: Listing[]
 }) {
-  const { purchased, purchase, user } = useAppStore()
+  const { purchased, purchase, user, hydrated } = useAppStore()
+  const requireAccount = useRequireAccount()
   const [dialogOpen, setDialogOpen] = React.useState(false)
   const [deleteOpen, setDeleteOpen] = React.useState(false)
   const router = useRouter()
@@ -46,6 +48,8 @@ export function ListingDetail({
   }
 
   function onBuy() {
+    // Signed out: sign up first, then come back here and it unlocks
+    if (!requireAccount("recipe", unlockHref(listing.slug))) return
     if (listing.price === 0) {
       purchase(listing.slug)
       toast.success("Recipe unlocked")
@@ -54,6 +58,24 @@ export function ListingDetail({
       setDialogOpen(true)
     }
   }
+
+  // Back from signing up to get this recipe (?unlock=1): unlock it now
+  const unlockOnArrival = React.useRef(true)
+  React.useEffect(() => {
+    if (!hydrated || !unlockOnArrival.current) return
+    unlockOnArrival.current = false
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has("unlock")) return
+    url.searchParams.delete("unlock")
+    window.history.replaceState(window.history.state, "", url)
+    // Free recipes unlock straight away; paid ones wait for the Buy button
+    if (user && !unlocked && listing.price === 0) {
+      purchase(listing.slug)
+      toast.success("Recipe unlocked")
+      revealRecipe()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, [hydrated])
 
   function onConfirm() {
     purchase(listing.slug)

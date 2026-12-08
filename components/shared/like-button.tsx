@@ -5,6 +5,7 @@ import { HeartIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useAppStore } from "@/components/providers/app-store"
+import { useRequireAccount } from "@/components/auth/use-require-account"
 import { formatCompact } from "@/lib/format"
 import { playLikeSound } from "@/lib/sounds"
 import type { Listing } from "@/lib/types"
@@ -12,11 +13,14 @@ import { cn } from "@/lib/utils"
 
 export function useLike(listing: Listing) {
   const { liked, toggleLike } = useAppStore()
+  const requireAccount = useRequireAccount()
   const isLiked = liked.includes(listing.slug)
   return {
     isLiked,
     count: listing.stats.likes + (isLiked ? 1 : 0),
+    /** Signed out: asks them to sign up and returns false */
     toggle: () => {
+      if (!requireAccount("join")) return false
       const nowLiked = toggleLike(listing.slug)
       if (nowLiked) playLikeSound()
       return nowLiked

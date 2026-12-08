@@ -2,29 +2,31 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { updateSession } from "@/lib/supabase/proxy"
 
-/** Pages anyone can open without signing in */
-const PUBLIC_PATHS = ["/signin", "/auth/", "/privacy", "/terms", "/credits", "/api/"]
+/**
+ * Pages that need an account. Everything else (the feed, Explore, recipe pages,
+ * creator profiles) is open to everyone; unlocking, liking, saving, commenting
+ * and following ask for sign-up in the page itself (useRequireAccount).
+ */
+const MEMBER_PATHS = ["/sell", "/profile", "/dashboard", "/notifications", "/admin"]
 
-/** Link-preview and search crawlers see pages (titles and the logo card) without signing in */
-const CRAWLER =
-  /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|discord|slack|linkedin|pinterest|embedly|preview|vkshare|skype|iframely/i
-
-function isPublic(pathname: string) {
-  return PUBLIC_PATHS.some((p) => (p.endsWith("/") ? pathname.startsWith(p) : pathname === p || pathname.startsWith(`${p}/`)))
+function needsAccount(pathname: string) {
+  return (
+    MEMBER_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
+    /^\/r\/[^/]+\/edit\/?$/.test(pathname)
+  )
 }
 
 /**
- * Keeps the Supabase session fresh, and asks signed-out visitors to sign up
- * first: every page except sign-in, auth callbacks and the legal pages sends them
- * to /signin, then back to where they were going.
+ * Keeps the Supabase session fresh, and sends signed-out visitors who open a
+ * members-only page to /signin, then back to where they were going.
  */
 export async function proxy(request: NextRequest) {
   const { response, signedIn } = await updateSession(request)
   const { pathname, search } = request.nextUrl
-  if (signedIn !== false || isPublic(pathname) || CRAWLER.test(request.headers.get("user-agent") ?? "")) {
-    return response
-  }
+  if (signedIn !== false || !needsAccount(pathname)) return response
   const url = new URL("/signin", request.url)
+  url.searchParams.set("mode", "signup")
+  if (pathname === "/sell" || pathname.startsWith("/sell/")) url.searchParams.set("reason", "post")
   url.searchParams.set("next", `${pathname}${search}`)
   const redirect = NextResponse.redirect(url)
   // Keep any refreshed session cookies

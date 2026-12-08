@@ -24,6 +24,7 @@ import {
   ShareIcon,
   UserIcon,
 } from "@/components/icons"
+import { useRequireAccount } from "@/components/auth/use-require-account"
 import { useAppStore, userCreatorId } from "@/components/providers/app-store"
 import { CommentsSheet } from "@/components/comments/comments-sheet"
 import { CreatorAvatar } from "@/components/shared/creator-avatar"
@@ -61,6 +62,7 @@ export function ReelActions({
   className?: string
 }) {
   const { user, hydrated, saved, toggleSave, following, toggleFollow } = useAppStore()
+  const requireAccount = useRequireAccount()
   const [commentsOpen, setCommentsOpen] = React.useState(false)
   const [comments, setComments] = React.useState(listing.stats.comments ?? 0)
   const like = useLike(listing)
@@ -90,7 +92,7 @@ export function ReelActions({
         {hydrated && !isOwner && (
           <button
             type="button"
-            onClick={() => toggleFollow(creator.id)}
+            onClick={() => requireAccount("join") && toggleFollow(creator.id)}
             aria-pressed={isFollowing}
             aria-label={`${isFollowing ? "Unfollow" : "Follow"} ${creator.displayName}`}
             className="absolute -bottom-2 left-1/2 flex size-5 -translate-x-1/2 items-center justify-center rounded-full bg-brand text-brand-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -142,7 +144,7 @@ export function ReelActions({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="left" align="end" sideOffset={12} className="w-60">
-          <DropdownMenuItem onSelect={() => saveToast(toggleSave(listing.slug))}>
+          <DropdownMenuItem onSelect={() => requireAccount("join") && saveToast(toggleSave(listing.slug))}>
             <SaveIcon aria-hidden weight={isSaved ? "fill" : "regular"} />
             {isSaved ? "Remove from saved" : "Save"}
           </DropdownMenuItem>

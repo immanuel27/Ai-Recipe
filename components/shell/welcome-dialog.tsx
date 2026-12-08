@@ -94,6 +94,16 @@ export function WelcomeDialog() {
               Got a recipe to share? Post it here
             </Link>
           </Button>
+          {/* The home feed has no footer, so first-time visitors find the legal pages here */}
+          <p className="text-center text-xs text-muted-foreground">
+            <Link href="/privacy" onClick={dismissWelcome} className="underline underline-offset-2">
+              Privacy Policy
+            </Link>
+            {" · "}
+            <Link href="/terms" onClick={dismissWelcome} className="underline underline-offset-2">
+              Terms of Use
+            </Link>
+          </p>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,12 +1,13 @@
 import { BRAND } from "@/lib/brand"
-import { LogoGlyph } from "@/lib/logo-glyph"
+import { LOGO_GLYPH_RATIO, LogoGlyph } from "@/lib/logo-glyph"
 
 /**
- * App icon artwork for ImageResponse: the cream R on the logo violet.
- * The glyph stays inside the central ~60% so the same image works as maskable.
+ * App icon artwork for ImageResponse: the white R on Violet Indigo, sized like
+ * the brand kit's profile picture (the mark is ~56% of the width), so it stays
+ * inside the maskable safe zone too.
  */
 export function BrandIcon({ size }: { size: number }) {
-  const h = Math.round(size * 0.5)
+  const w = Math.round(size * 0.56)
   return (
     <div
       style={{
@@ -18,7 +19,7 @@ export function BrandIcon({ size }: { size: number }) {
         background: BRAND.logo,
       }}
     >
-      <LogoGlyph fill={BRAND.logoForeground} width={Math.round((h * 110) / 122)} height={h} />
+      <LogoGlyph fill={BRAND.logoForeground} width={w} height={Math.round(w * LOGO_GLYPH_RATIO)} />
     </div>
   )
 }

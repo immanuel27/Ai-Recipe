@@ -1,17 +1,17 @@
 /**
- * The "R" with a four-point star in its bowl (viewBox 0 0 110 122). Plain SVG so
- * it renders both in the app and in ImageResponse icons.
+ * The Ai Recipy mark: an R whose slanted legs echo the A of "Ai" (Quaev Studio,
+ * Dec 2026; from the brand kit's brand-mark SVG, untouched). It's wider than tall
+ * (408 × 275). Plain SVG so it renders both in the app and in ImageResponse icons.
  */
+export const LOGO_GLYPH_RATIO = 275 / 408.29
+
 export function LogoGlyph({ fill, width, height }: { fill: string; width?: number | string; height?: number | string }) {
   return (
-    <svg viewBox="0 0 110 122" width={width} height={height} aria-hidden>
-      <rect x="0" y="0" width="30" height="121" rx="6" fill={fill} />
+    <svg viewBox="1088.35 403 408.29 275" width={width} height={height} aria-hidden>
       <path
         fill={fill}
-        fillRule="evenodd"
-        d="M35 0H65A43 43 0 0 1 65 86H35Z M67 26Q69 43 86 45Q69 47 67 64Q65 47 48 45Q65 43 67 26Z"
+        d="M1425.11 548.63C1423.27 545.43 1424.42 541.36 1427.48 539.28C1436.58 533.09 1444.22 524.95 1449.83 515.42C1456.58 503.95 1460.14 490.89 1460.13 477.58C1460.13 475.25 1460.03 472.97 1459.81 470.70C1458.10 452.19 1449.54 434.99 1435.80 422.47C1422.06 409.94 1404.14 403.00 1385.55 403.00L1229.82 403.00C1224.74 403.00 1221.55 408.49 1224.07 412.90L1231.11 425.21L1251.61 460.73C1254.16 465.14 1250.97 470.66 1245.87 470.66L1208.69 470.66C1206.33 470.66 1204.14 471.92 1202.96 473.97L1090.90 668.07C1088.35 672.48 1091.53 678.00 1096.63 678.00L1199.82 678.00C1202.19 678.00 1204.37 676.74 1205.56 674.69L1321.48 473.97C1322.66 471.92 1324.85 470.66 1327.21 470.66L1352.11 470.66C1354.48 470.66 1356.66 471.92 1357.84 473.97L1396.62 541.13C1399.17 545.54 1395.98 551.06 1390.88 551.06L1315.29 551.06C1310.19 551.06 1307.01 556.57 1309.56 560.99L1375.20 674.69C1376.38 676.74 1378.57 678.00 1380.93 678.00L1488.35 678.00C1493.45 678.00 1496.64 672.48 1494.09 668.07L1425.11 548.63Z"
       />
-      <path fill={fill} d="M35 88H64L107 116Q109 121 103 122H74L35 94Z" />
     </svg>
   )
 }

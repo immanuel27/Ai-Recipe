@@ -16,6 +16,7 @@ const LINKS = [
   { label: "Privacy", href: "/privacy" },
   { label: "Terms", href: "/terms" },
   { label: "Media credits", href: "/credits" },
+  { label: "Contact", href: `mailto:${BRAND.email}` },
 ]
 
 const SOCIAL = [

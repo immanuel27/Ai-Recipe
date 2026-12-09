@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { BRAND } from "@/lib/brand"
 
 /** A long-form legal page: title, last updated date, a short intro, then numbered sections. */
 export function LegalPage({
@@ -48,6 +49,6 @@ export function LegalSection({ n, title, children }: { n: number; title: string;
   )
 }
 
-export const CONTACT_EMAIL = "atomtheecreator@gmail.com"
+export const CONTACT_EMAIL = BRAND.email
 export const OPERATOR = "Emmanuel Ovie Joseph"
-export const UPDATED = "November 17, 2026"
+export const UPDATED = "December 9, 2026"

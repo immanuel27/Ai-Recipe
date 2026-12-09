@@ -9,7 +9,9 @@ export const BRAND = {
   primary: "#e8613c", // --brand (paprika, the single accent)
   onPrimary: "#ffffff",
   logo: "#6422f5", // --logo
-  logoForeground: "#f0ece0", // --logo-foreground
+  logoForeground: "#ffffff", // --logo-foreground
+  /** Contact for people, legal pages and the footer */
+  email: "hello@airecipy.com",
 }
 
 // Social profiles in the footer. Null = not set up yet (the icon shows but doesn't link).

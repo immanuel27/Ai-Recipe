@@ -1,16 +1,18 @@
 import Image from "next/image"
-import { PlayIcon } from "lucide-react"
+import { GlobeIcon, PlayIcon } from "lucide-react"
 
 /**
- * Hand-picked frames from the team's own posts (public/signup/, 480x746 stills cut from the
- * videos). Swap a file to change a card; ask creators before adding their work.
+ * Hand-picked frames from real posts (public/signup/, 480x746 stills cut from the videos, or the
+ * hero of a website post), mixed so neighbours differ: the team's own (ghost) plus community
+ * creators (Hauwa, Christabel, otunloba's KURA site). Swap a file to change a card.
  */
-const COVERS = [
-  "/signup/niaja-superhero.jpg",
-  "/signup/girl-in-brazil.jpg",
-  "/signup/avatar-fight.jpg",
-  "/signup/headset-ad.jpg",
-  "/signup/lekki-street-drop.jpg",
+const COVERS: { src: string; site?: boolean }[] = [
+  { src: "/signup/niaja-superhero.jpg" },
+  { src: "/signup/hauwa-fashion-campaign.jpg" },
+  { src: "/signup/girl-in-brazil.jpg" },
+  { src: "/signup/kura-skincare-site.jpg", site: true },
+  { src: "/signup/christabel-oraimo-ad.jpg" },
+  { src: "/signup/avatar-fight.jpg" },
 ]
 
 /** Cards on the wheel, `STEP` degrees apart: they cover the whole 240° turn of `orbit` */
@@ -29,9 +31,13 @@ const TURN = 90
  */
 export function SignUpFan() {
   return (
-    <div aria-hidden className="relative h-[20rem] w-full sm:h-[22rem] md:h-auto md:min-h-[11rem] md:flex-1 md:[container-type:size] md:mask-b-from-75%">
+    <div
+      aria-hidden
+      className="relative h-[20rem] w-full sm:h-[22rem] md:h-auto md:min-h-[11rem] md:flex-1 md:[container-type:size] md:mask-b-from-75%"
+    >
       {Array.from({ length: CARDS }, (_, k) => {
         const angle = 120 - k * STEP // where it sits at the start (and when still)
+        const cover = COVERS[k % COVERS.length]!
         return (
           <div
             key={k}
@@ -43,10 +49,13 @@ export function SignUpFan() {
               animationDelay: `${-(k / CARDS) * TURN}s`,
             }}
           >
-            <Image src={COVERS[k % COVERS.length]!} alt="" fill sizes="224px" className="object-cover" />
-            <span className="liquid-glass absolute top-1/2 left-1/2 flex -translate-1/2 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-on-media">
-              <PlayIcon className="size-3 fill-current" />
-              Play
+            <Image src={cover.src} alt="" fill sizes="224px" className="object-cover" />
+            {/* A light page (a website) needs a darker lens for the white label to read */}
+            <span
+              className={`liquid-glass absolute top-1/2 left-1/2 flex -translate-1/2 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-on-media ${cover.site ? "bg-scrim/45!" : ""}`}
+            >
+              {cover.site ? <GlobeIcon className="size-3" /> : <PlayIcon className="size-3 fill-current" />}
+              {cover.site ? "Live site" : "Play"}
             </span>
           </div>
         )

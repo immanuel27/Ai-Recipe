@@ -1,18 +1,21 @@
 import Image from "next/image"
 import { GlobeIcon, PlayIcon } from "lucide-react"
 
+import { FanClip } from "@/components/auth/fan-clip"
+
 /**
- * Hand-picked frames from real posts (public/signup/, 480x746 stills cut from the videos, or the
- * hero of a website post), mixed so neighbours differ: the team's own (ghost) plus community
- * creators (Hauwa, Christabel, otunloba's KURA site). Swap a file to change a card.
+ * Hand-picked real posts (public/signup/<name>.jpg: a 480x746 still cut from the video, or the hero
+ * of a website post; <name>.mp4: a 3-second silent 360x560 loop of the same moment), mixed so
+ * neighbours differ: the team's own (ghost) plus community creators (Hauwa, Christabel, otunloba's
+ * KURA site). Swap the files to change a card.
  */
-const COVERS: { src: string; site?: boolean }[] = [
-  { src: "/signup/niaja-superhero.jpg" },
-  { src: "/signup/hauwa-fashion-campaign.jpg" },
-  { src: "/signup/girl-in-brazil.jpg" },
-  { src: "/signup/kura-skincare-site.jpg", site: true },
-  { src: "/signup/christabel-oraimo-ad.jpg" },
-  { src: "/signup/avatar-fight.jpg" },
+const COVERS: { name: string; site?: boolean }[] = [
+  { name: "niaja-superhero" },
+  { name: "hauwa-fashion-campaign" },
+  { name: "girl-in-brazil" },
+  { name: "kura-skincare-site", site: true },
+  { name: "christabel-oraimo-ad" },
+  { name: "avatar-fight" },
 ]
 
 /** Cards on the wheel, `STEP` degrees apart: they cover the whole 240° turn of `orbit` */
@@ -49,7 +52,8 @@ export function SignUpFan() {
               animationDelay: `${-(k / CARDS) * TURN}s`,
             }}
           >
-            <Image src={cover.src} alt="" fill sizes="224px" className="object-cover" />
+            <Image src={`/signup/${cover.name}.jpg`} alt="" fill sizes="224px" className="object-cover" />
+            {!cover.site && <FanClip src={`/signup/${cover.name}.mp4`} poster={`/signup/${cover.name}.jpg`} />}
             {/* A light page (a website) needs a darker lens for the white label to read */}
             <span
               className={`liquid-glass absolute top-1/2 left-1/2 flex -translate-1/2 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-on-media ${cover.site ? "bg-scrim/45!" : ""}`}

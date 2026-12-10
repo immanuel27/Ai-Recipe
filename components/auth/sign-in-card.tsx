@@ -1,22 +1,17 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeftIcon, MailIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useAppStore } from "@/components/providers/app-store"
+import { LogoMark } from "@/components/shell/logo-mark"
 import { createProfile } from "@/lib/supabase/account"
 import { createClient } from "@/lib/supabase/client"
 import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigured } from "@/lib/supabase/env"
@@ -39,7 +34,18 @@ function safeNext(next: string | null) {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/"
 }
 
-export function SignInCard() {
+export function SignInCard({
+  fan,
+  intro,
+  line,
+}: {
+  /** Covers fanned out above the headline */
+  fan?: React.ReactNode
+  /** The headline (holds the page h1 on the first step) */
+  intro?: React.ReactNode
+  /** Small line under the button: why they're here */
+  line?: string
+}) {
   const router = useRouter()
   const params = useSearchParams()
   const { signIn, authIdentity, user, hydrated } = useAppStore()
@@ -75,7 +81,9 @@ export function SignInCard() {
   // If the backend is paused (e.g. a plan limit), say so up front instead of failing on click
   React.useEffect(() => {
     if (!supabaseConfigured) return
-    fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY! } })
+    fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: SUPABASE_KEY! },
+    })
       .then((r) => r.status === 402 && setError(MAINTENANCE_MESSAGE))
       .catch(() => {})
   }, [])
@@ -147,7 +155,14 @@ export function SignInCard() {
       return
     }
     setProvider("email")
-    setUsername((u) => u || email.split("@")[0]!.toLowerCase().replace(/[^a-z0-9_.]/g, ""))
+    setUsername(
+      (u) =>
+        u ||
+        email
+          .split("@")[0]!
+          .toLowerCase()
+          .replace(/[^a-z0-9_.]/g, "")
+    )
     setStep("username")
   }
 
@@ -162,8 +177,18 @@ export function SignInCard() {
       const { profileId, error } = await createProfile(u)
       setBusy(false)
       if (error || !profileId) return setError(error ? friendlyError(error) : "Couldn't create your profile.")
-      signIn({ username: u, profileId, email: shownEmail, provider: authIdentity?.provider ?? "email", isSeller: false })
-      if (authIdentity) identify(authIdentity.id, { username: u, provider: authIdentity.provider })
+      signIn({
+        username: u,
+        profileId,
+        email: shownEmail,
+        provider: authIdentity?.provider ?? "email",
+        isSeller: false,
+      })
+      if (authIdentity)
+        identify(authIdentity.id, {
+          username: u,
+          provider: authIdentity.provider,
+        })
       track("signed_up", { provider: authIdentity?.provider ?? "email" })
       toast.success(`Welcome, @${u}`)
       router.push(next)
@@ -179,149 +204,193 @@ export function SignInCard() {
     setStep(step === "username" && provider === "email" ? "email" : "method")
   }
 
-  return (
-    <Card className="w-full max-w-sm">
-      <CardHeader className="gap-2">
-        {shownStep !== "method" && shownStep !== "sent" && !needsUsername && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="-ml-1 mb-2 rounded-full"
-            onClick={back}
-            aria-label="Back"
-          >
-            <ArrowLeftIcon />
-          </Button>
-        )}
-        <CardTitle className="text-2xl font-bold tracking-tight">
-          <h1>
-            {shownStep === "username"
-              ? "Pick a username"
-              : shownStep === "sent"
-                ? "Check your inbox"
-              : signup
-                ? "Create your account"
-                : "Sign in to Ai Recipy"}
-          </h1>
-        </CardTitle>
-        <CardDescription>
-          {shownStep === "username"
-            ? "This is how buyers and creators will see you."
-            : shownStep === "sent"
-              ? `We sent a sign-in link to ${email}. Open it on this device to continue.`
-            : "Get recipes, save favourites and share your own."}
-        </CardDescription>
-      </CardHeader>
+  const topBar = (
+    <div className="flex items-center justify-between gap-3 px-4 pt-4 md:px-6 md:pt-6">
+      {/* The brand: logo next to the name (Google checks the logo against the home page) */}
+      <Link href="/" className="flex items-center gap-2 rounded-lg" aria-label="Ai Recipy home">
+        <LogoMark className="size-9 rounded-[0.7rem]" />
+        <span className="text-lg font-bold tracking-tight">Ai Recipy</span>
+      </Link>
+      <Button asChild variant="outline" size="sm" className="rounded-full bg-card/60 backdrop-blur-md">
+        <Link href={next === "/" || next.startsWith("/signin") ? "/" : next}>
+          <ArrowLeftIcon aria-hidden />
+          Keep browsing
+        </Link>
+      </Button>
+    </div>
+  )
 
-      {shownStep === "method" && (
-        <CardFooter className="flex-col items-stretch gap-3">
-          {/* Google is the fast path, so it's the prominent one (brand colour); email is secondary */}
-          <Button size="pill" className="w-full bg-brand text-brand-foreground hover:bg-brand/85" onClick={continueWithGoogle}>
-            <GoogleGlyph />
-            Continue with Google
-          </Button>
-          {showEmail && (
-            <Button
-              size="pill"
-              className="w-full bg-foreground text-background hover:bg-foreground/90"
-              onClick={() => setStep("email")}
-            >
-              <MailIcon aria-hidden />
-              Continue with email
-            </Button>
-          )}
-          {error && <FieldError className="text-center">{error}</FieldError>}
-          {inApp && <InAppHint inApp={inApp} />}
-          <p className="pt-1 text-center text-xs text-muted-foreground">
-            {!supabaseConfigured
-              ? "Demo sign-in. Nothing leaves your browser."
-              : showEmail
-                ? "We'll email you a link: no password needed."
-                : "One tap with your Google account. No password needed."}
-          </p>
-        </CardFooter>
-      )}
-
-      {shownStep === "email" && (
-        <form onSubmit={submitEmail} noValidate className="contents">
-          <CardContent>
-            <Field data-invalid={!!error}>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                autoFocus
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                aria-invalid={!!error}
-                className="h-11"
-              />
-              {error && <FieldError>{error}</FieldError>}
-            </Field>
-          </CardContent>
-          <CardFooter>
-            <Button type="submit" size="pill" className="w-full" disabled={busy}>
-              {busy ? "Just a moment…" : "Continue"}
-            </Button>
-          </CardFooter>
-        </form>
-      )}
-
-      {shownStep === "sent" && (
-        <CardFooter className="flex-col items-stretch gap-3">
-          <Button
-            size="pill"
-            variant="outline"
-            className="w-full"
-            onClick={() => {
-              setError(null)
-              setStep("email")
-            }}
-          >
-            Use a different email
-          </Button>
-          <p className="text-center text-xs text-muted-foreground">
-            No email? Check spam, or wait a minute and try again.
-          </p>
-        </CardFooter>
-      )}
-
-      {shownStep === "username" && (
-        <form onSubmit={submitUsername} noValidate className="contents">
-          <CardContent>
-            <Field data-invalid={!!error}>
-              <FieldLabel htmlFor="username">Username</FieldLabel>
-              <div className="relative">
-                <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
-                  @
-                </span>
-                <Input
-                  id="username"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  autoFocus
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  aria-invalid={!!error}
-                  className="h-11 pl-7"
-                />
-              </div>
-              {error ? (
-                <FieldError>{error}</FieldError>
-              ) : (
-                <FieldDescription>Signed in as {shownEmail}</FieldDescription>
+  if (shownStep === "method") {
+    return (
+      <div className="flex flex-1 flex-col">
+        {topBar}
+        <div className="flex flex-1 flex-col items-center justify-center gap-6 pb-10 md:gap-8 md:pb-16">
+          {fan}
+          <div className="flex w-full max-w-3xl flex-col items-center gap-7 px-5">
+            {intro}
+            <div className="flex w-full max-w-sm flex-col items-stretch gap-3">
+              {/* Google is the fast path, so it's the prominent one; email is secondary */}
+              <Button
+                size="pill"
+                className="h-13 w-full bg-foreground text-base text-background shadow-lg hover:bg-foreground/90"
+                onClick={continueWithGoogle}
+              >
+                <GoogleGlyph />
+                Continue with Google
+              </Button>
+              {showEmail && (
+                <Button
+                  size="pill"
+                  variant="outline"
+                  className="h-13 w-full text-base"
+                  onClick={() => setStep("email")}
+                >
+                  <MailIcon aria-hidden />
+                  Continue with email
+                </Button>
               )}
-            </Field>
-          </CardContent>
-          <CardFooter>
-            <Button type="submit" size="pill" className="w-full" disabled={busy}>
-              {busy ? "Just a moment…" : "Continue"}
-            </Button>
-          </CardFooter>
-        </form>
-      )}
-    </Card>
+              {error && <FieldError className="text-center">{error}</FieldError>}
+              {inApp && <InAppHint inApp={inApp} />}
+              <p className="text-center text-sm text-muted-foreground">
+                {!supabaseConfigured ? "Demo sign-in. Nothing leaves your browser." : line}
+              </p>
+            </div>
+            <p className="max-w-xs text-center type-meta text-muted-foreground">
+              By continuing, you agree to our{" "}
+              <Link href="/terms" className="underline underline-offset-2 hover:text-foreground">
+                Terms
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+                Privacy Policy
+              </Link>
+              .
+            </p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      {topBar}
+      <div className="flex flex-1 items-center justify-center px-4 py-12">
+        <Card className="w-full max-w-sm">
+          <CardHeader className="gap-2">
+            {shownStep !== "sent" && !needsUsername && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="-ml-1 mb-2 rounded-full"
+                onClick={back}
+                aria-label="Back"
+              >
+                <ArrowLeftIcon />
+              </Button>
+            )}
+            <CardTitle className="text-2xl font-bold tracking-tight">
+              <h1>
+                {shownStep === "username"
+                  ? "Pick a username"
+                  : shownStep === "sent"
+                    ? "Check your inbox"
+                    : signup
+                      ? "Create your account"
+                      : "Sign in to Ai Recipy"}
+              </h1>
+            </CardTitle>
+            <CardDescription>
+              {shownStep === "username"
+                ? "This is how buyers and creators will see you."
+                : shownStep === "sent"
+                  ? `We sent a sign-in link to ${email}. Open it on this device to continue.`
+                  : "Get recipes, save favourites and share your own."}
+            </CardDescription>
+          </CardHeader>
+
+          {shownStep === "email" && (
+            <form onSubmit={submitEmail} noValidate className="contents">
+              <CardContent>
+                <Field data-invalid={!!error}>
+                  <FieldLabel htmlFor="email">Email</FieldLabel>
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    autoFocus
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    aria-invalid={!!error}
+                    className="h-11"
+                  />
+                  {error && <FieldError>{error}</FieldError>}
+                </Field>
+              </CardContent>
+              <CardFooter>
+                <Button type="submit" size="pill" className="w-full" disabled={busy}>
+                  {busy ? "Just a moment…" : "Continue"}
+                </Button>
+              </CardFooter>
+            </form>
+          )}
+
+          {shownStep === "sent" && (
+            <CardFooter className="flex-col items-stretch gap-3">
+              <Button
+                size="pill"
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setError(null)
+                  setStep("email")
+                }}
+              >
+                Use a different email
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">
+                No email? Check spam, or wait a minute and try again.
+              </p>
+            </CardFooter>
+          )}
+
+          {shownStep === "username" && (
+            <form onSubmit={submitUsername} noValidate className="contents">
+              <CardContent>
+                <Field data-invalid={!!error}>
+                  <FieldLabel htmlFor="username">Username</FieldLabel>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
+                      @
+                    </span>
+                    <Input
+                      id="username"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      autoFocus
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      aria-invalid={!!error}
+                      className="h-11 pl-7"
+                    />
+                  </div>
+                  {error ? (
+                    <FieldError>{error}</FieldError>
+                  ) : (
+                    <FieldDescription>Signed in as {shownEmail}</FieldDescription>
+                  )}
+                </Field>
+              </CardContent>
+              <CardFooter>
+                <Button type="submit" size="pill" className="w-full" disabled={busy}>
+                  {busy ? "Just a moment…" : "Continue"}
+                </Button>
+              </CardFooter>
+            </form>
+          )}
+        </Card>
+      </div>
+    </div>
   )
 }
 
@@ -352,11 +421,8 @@ function InAppHint({ inApp }: { inApp: InAppBrowser }) {
   )
 }
 
-/** Monochrome "G" mark so it follows the theme instead of hardcoded brand colours. */
+/** Google's own four-colour "G" (their sign-in branding rules ask for it unaltered), from public/brand */
 function GoogleGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className="size-4 fill-current">
-      <path d="M21.35 11.1H12v2.98h5.35c-.23 1.4-1.6 4.1-5.35 4.1-3.22 0-5.85-2.67-5.85-5.96S8.78 6.26 12 6.26c1.83 0 3.06.78 3.76 1.45l2.57-2.47C16.68 3.7 14.55 2.75 12 2.75 6.89 2.75 2.75 6.89 2.75 12S6.89 21.25 12 21.25c5.34 0 8.88-3.75 8.88-9.04 0-.6-.07-1.06-.15-1.51z" />
-    </svg>
-  )
+  // eslint-disable-next-line @next/next/no-img-element -- tiny static SVG
+  return <img src="/brand/google-g.svg" alt="" aria-hidden className="size-5" />
 }

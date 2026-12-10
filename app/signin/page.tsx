@@ -1,64 +1,80 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import Link from "next/link"
+import { Instrument_Serif } from "next/font/google"
 
 import { SignInCard } from "@/components/auth/sign-in-card"
+import { SignUpFan } from "@/components/auth/sign-up-fan"
 import { PromptsIcon, ReelsIcon, UploadIcon } from "@/components/icons"
-import { LogoMark } from "@/components/shell/logo-mark"
 
-export const metadata: Metadata = { title: "Sign in" }
+export const metadata: Metadata = { title: "Sign up" }
+
+/** The italic accent word (stand-in for the brand kit's Milesdane, which we don't have a web licence for) */
+const accent = Instrument_Serif({
+  weight: "400",
+  style: "italic",
+  subsets: ["latin"],
+  display: "swap",
+})
 
 // Also the public front page (for visitors and Google's reviewers): what Ai Recipy is
 const ABOUT = [
-  { icon: ReelsIcon, title: "Watch", text: "AI-made videos, motion graphics and websites from creators." },
-  { icon: PromptsIcon, title: "Get the recipe", text: "The exact prompts, AI model, reference files and even the failed takes." },
-  { icon: UploadIcon, title: "Share yours", text: "Post your own AI work with the recipe behind it." },
+  {
+    icon: ReelsIcon,
+    title: "Watch",
+    text: "AI-made videos, motion graphics and websites from creators.",
+  },
+  {
+    icon: PromptsIcon,
+    title: "Get the recipe",
+    text: "The exact prompts, AI model, reference files and even the failed takes.",
+  },
+  {
+    icon: UploadIcon,
+    title: "Share yours",
+    text: "Post your own AI work with the recipe behind it.",
+  },
 ]
 
-/** The line under the headline, for why they were sent here (`?reason=`, see useRequireAccount) */
+/** The small line under the button, for why they were sent here (`?reason=`, see useRequireAccount) */
 const REASON_LINE: Record<string, string> = {
-  recipe: "Sign up free to get this recipe: the prompts, the AI model and every step.",
-  post: "Sign up free to post your recipe and show how you made it.",
-  join: "Sign up free to like, save, comment and follow creators.",
+  recipe: "Free to join. Sign up to get this recipe.",
+  post: "Free to join. Sign up to post your recipe.",
+  join: "Free to join. Sign up to like, save, comment and follow.",
 }
 
 /**
- * Sign in or sign up. Browsing is open to everyone; people land here when they
- * unlock a recipe, post, or like/save/comment/follow, then go back (`?next=`).
+ * Sign up / sign in. Browsing is open to everyone; people land here when they unlock a
+ * recipe, post, or like/save/comment/follow, then go back (`?next=`). A fan of the team's posts
+ * over a violet glow, the headline, and one Google button.
  */
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ reason?: string | string[] }> }) {
   const { reason } = await searchParams
-  const line =
-    (typeof reason === "string" && REASON_LINE[reason]) || "Create your account and start making work worth envying."
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-8 px-4 py-12 md:py-16">
-      <div className="flex max-w-xl flex-col items-center gap-3 text-center">
-        {/* The brand: logo next to the name (Google checks the logo against the home page) */}
-        <div className="mb-2 flex items-center gap-3">
-          <LogoMark className="size-12 rounded-xl" />
-          <span className="text-2xl font-bold tracking-tight">Ai Recipy</span>
-        </div>
-        {/* The card below holds the page h1 */}
-        <p className="type-headline text-balance">Every masterpiece has a recipe.</p>
-        <p className="type-read text-balance text-muted-foreground">
-          {line}
-        </p>
-      </div>
-      <Suspense>
-        <SignInCard />
-      </Suspense>
-      <p className="max-w-sm text-center type-meta text-muted-foreground">
-        By continuing, you agree to our{" "}
-        <Link href="/terms" className="text-link underline underline-offset-2">
-          Terms of Use
-        </Link>{" "}
-        and{" "}
-        <Link href="/privacy" className="text-link underline underline-offset-2">
-          Privacy Policy
-        </Link>
-        .
+  const line = (typeof reason === "string" && REASON_LINE[reason]) || "Free to join. No password needed."
+
+  const intro = (
+    <div className="flex flex-col items-center gap-3 text-center">
+      <h1 className="text-[2.6rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance sm:text-6xl md:text-7xl">
+        Every masterpiece has a <span className={`${accent.className} font-normal tracking-normal`}>recipe.</span>
+      </h1>
+      <p className="text-xl leading-tight font-semibold tracking-tight text-balance text-foreground/75 sm:text-2xl md:text-3xl">
+        Get the prompts. Tweaks. Fixes. <span className="text-foreground">All of it.</span>
       </p>
-      <section aria-labelledby="about-heading" className="flex w-full max-w-3xl flex-col gap-4">
+    </div>
+  )
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <section className="relative isolate flex flex-1 flex-col overflow-hidden">
+        <div aria-hidden className="signup-glow pointer-events-none absolute inset-0 -z-10" />
+        <Suspense>
+          <SignInCard fan={<SignUpFan />} intro={intro} line={line} />
+        </Suspense>
+      </section>
+
+      <section
+        aria-labelledby="about-heading"
+        className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-12 md:py-16"
+      >
         <h2 id="about-heading" className="text-center text-lg font-semibold tracking-tight">
           Ai Recipy is where you see how AI work is made
         </h2>

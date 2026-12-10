@@ -37,14 +37,11 @@ function safeNext(next: string | null) {
 export function SignInCard({
   fan,
   intro,
-  line,
 }: {
   /** Covers fanned out above the headline */
   fan?: React.ReactNode
   /** The headline (holds the page h1 on the first step) */
   intro?: React.ReactNode
-  /** Small line under the button: why they're here (only when they were sent to sign up for something) */
-  line?: string
 }) {
   const router = useRouter()
   const params = useSearchParams()
@@ -280,10 +277,8 @@ export function SignInCard({
               )}
               {error && <FieldError className="text-center">{error}</FieldError>}
               {inApp && <InAppHint inApp={inApp} />}
-              {(line || !supabaseConfigured) && (
-                <p className="text-center text-sm text-muted-foreground">
-                  {!supabaseConfigured ? "Demo sign-in. Nothing leaves your browser." : line}
-                </p>
+              {!supabaseConfigured && (
+                <p className="text-center text-sm text-muted-foreground">Demo sign-in. Nothing leaves your browser.</p>
               )}
               <p className="text-center type-meta text-muted-foreground sm:whitespace-nowrap">
                 By continuing, you agree to our{" "}

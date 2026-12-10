@@ -35,22 +35,12 @@ const ABOUT = [
   },
 ]
 
-/** The small line under the button, for why they were sent here (`?reason=`, see useRequireAccount) */
-const REASON_LINE: Record<string, string> = {
-  recipe: "Free to join. Sign up to get this recipe.",
-  post: "Free to join. Sign up to post your recipe.",
-  join: "Free to join. Sign up to like, save, comment and follow.",
-}
-
 /**
  * Sign up / sign in. Browsing is open to everyone; people land here when they unlock a
  * recipe, post, or like/save/comment/follow, then go back (`?next=`). A fan of the team's posts
  * over a violet glow, the headline, and one Google button.
  */
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ reason?: string | string[] }> }) {
-  const { reason } = await searchParams
-  const line = (typeof reason === "string" && REASON_LINE[reason]) || undefined
-
+export default function SignInPage() {
   const intro = (
     <div className="flex flex-col items-center gap-3 text-center">
       <h1 className="text-[2.6rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance sm:text-6xl md:text-5xl lg:text-[3.25rem]">
@@ -69,7 +59,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <section className="relative isolate flex flex-1 flex-col overflow-hidden md:h-[calc(100dvh-1rem-var(--spacing-dock))] md:min-h-[34rem] md:flex-none">
         <div aria-hidden className="signup-glow pointer-events-none absolute inset-0 -z-10" />
         <Suspense>
-          <SignInCard fan={<SignUpFan />} intro={intro} line={line} />
+          <SignInCard fan={<SignUpFan />} intro={intro} />
         </Suspense>
       </section>
 

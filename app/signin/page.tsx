@@ -49,14 +49,14 @@ const REASON_LINE: Record<string, string> = {
  */
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ reason?: string | string[] }> }) {
   const { reason } = await searchParams
-  const line = (typeof reason === "string" && REASON_LINE[reason]) || "Free to join. No password needed."
+  const line = (typeof reason === "string" && REASON_LINE[reason]) || undefined
 
   const intro = (
     <div className="flex flex-col items-center gap-3 text-center">
-      <h1 className="text-[2.6rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance sm:text-6xl md:text-7xl">
+      <h1 className="text-[2.6rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance sm:text-6xl md:text-5xl lg:text-[3.25rem]">
         Every masterpiece has a <span className={`${accent.className} font-normal tracking-normal`}>recipe.</span>
       </h1>
-      <p className="text-xl leading-tight font-semibold tracking-tight text-balance text-foreground/75 sm:text-2xl md:text-3xl">
+      <p className="text-xl leading-tight font-semibold tracking-tight text-balance text-foreground/75 sm:text-2xl md:text-xl lg:text-[1.375rem]">
         Get the prompts. Tweaks. Fixes. <span className="text-foreground">All of it.</span>
       </p>
     </div>
@@ -64,7 +64,9 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="flex flex-1 flex-col">
-      <section className="relative isolate flex flex-1 flex-col overflow-hidden">
+      {/* md+: exactly the canvas (screen minus the frame's top inset and the dock), so the headline and
+          Google button are on screen without scrolling; the wheel takes whatever height is left */}
+      <section className="relative isolate flex flex-1 flex-col overflow-hidden md:h-[calc(100dvh-1rem-var(--spacing-dock))] md:min-h-[34rem] md:flex-none">
         <div aria-hidden className="signup-glow pointer-events-none absolute inset-0 -z-10" />
         <Suspense>
           <SignInCard fan={<SignUpFan />} intro={intro} line={line} />

@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeftIcon, MailIcon } from "lucide-react"
+import { ArrowLeftIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -43,7 +43,7 @@ export function SignInCard({
   fan?: React.ReactNode
   /** The headline (holds the page h1 on the first step) */
   intro?: React.ReactNode
-  /** Small line under the button: why they're here */
+  /** Small line under the button: why they're here (only when they were sent to sign up for something) */
   line?: string
 }) {
   const router = useRouter()
@@ -56,6 +56,7 @@ export function SignInCard({
   const [provider, setProvider] = React.useState<SessionUser["provider"]>("email")
   const [email, setEmail] = React.useState("")
   const [username, setUsername] = React.useState("")
+  const [code, setCode] = React.useState("")
   const [error, setError] = React.useState<string | null>(
     params.get("error") === "link" ? "Sign-in didn't finish. Please try again." : null
   )
@@ -87,6 +88,12 @@ export function SignInCard({
       .then((r) => r.status === 402 && setError(MAINTENANCE_MESSAGE))
       .catch(() => {})
   }, [])
+
+  // A new step is shorter than the hero: start it at the top (the page scrolls on phones, #canvas from md)
+  React.useEffect(() => {
+    window.scrollTo(0, 0)
+    document.getElementById("canvas")?.scrollTo(0, 0)
+  }, [step])
 
   // Already fully signed in: carry on to where they were going
   React.useEffect(() => {
@@ -145,12 +152,15 @@ export function SignInCard({
     setError(null)
     if (supabaseConfigured) {
       setBusy(true)
+      // Sends a code (and a link, which works only in this browser). The code is typed here, so it
+      // works even when the email is opened in another app or browser.
       const { error } = await createClient().auth.signInWithOtp({
         email,
         options: { emailRedirectTo: callbackUrl() },
       })
       setBusy(false)
       if (error) return setError(friendlyError(error.message))
+      setCode("")
       setStep("sent")
       return
     }
@@ -164,6 +174,24 @@ export function SignInCard({
           .replace(/[^a-z0-9_.]/g, "")
     )
     setStep("username")
+  }
+
+  async function submitCode(e: React.FormEvent) {
+    e.preventDefault()
+    const token = code.replace(/\D/g, "")
+    if (token.length < 6) return setError("Enter the code from the email.")
+    setError(null)
+    setBusy(true)
+    const { error } = await createClient().auth.verifyOtp({ email, token, type: "email" })
+    if (error) {
+      setBusy(false)
+      return setError(
+        /expired|invalid/i.test(error.message)
+          ? "That code didn't work. Check it, or send a new one."
+          : friendlyError(error.message)
+      )
+    }
+    // Signed in: <AccountSync> loads the account, then this page asks for a username or moves on
   }
 
   async function submitUsername(e: React.FormEvent) {
@@ -222,11 +250,11 @@ export function SignInCard({
 
   if (shownStep === "method") {
     return (
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col">
         {topBar}
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 pb-10 md:gap-8 md:pb-16">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 pb-6 md:justify-start md:gap-5 md:pb-5">
           {fan}
-          <div className="flex w-full max-w-3xl flex-col items-center gap-7 px-5">
+          <div className="flex w-full max-w-3xl shrink-0 flex-col items-center gap-7 px-5 md:gap-6 lg:max-w-5xl">
             {intro}
             <div className="flex w-full max-w-sm flex-col items-stretch gap-3">
               {/* Google is the fast path, so it's the prominent one; email is secondary */}
@@ -239,33 +267,36 @@ export function SignInCard({
                 Continue with Google
               </Button>
               {showEmail && (
-                <Button
-                  size="pill"
-                  variant="outline"
-                  className="h-13 w-full text-base"
-                  onClick={() => setStep("email")}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null)
+                    setStep("email")
+                  }}
+                  className="mx-auto rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                 >
-                  <MailIcon aria-hidden />
-                  Continue with email
-                </Button>
+                  {signup ? "Sign up" : "Continue"} with email instead
+                </button>
               )}
               {error && <FieldError className="text-center">{error}</FieldError>}
               {inApp && <InAppHint inApp={inApp} />}
-              <p className="text-center text-sm text-muted-foreground">
-                {!supabaseConfigured ? "Demo sign-in. Nothing leaves your browser." : line}
+              {(line || !supabaseConfigured) && (
+                <p className="text-center text-sm text-muted-foreground">
+                  {!supabaseConfigured ? "Demo sign-in. Nothing leaves your browser." : line}
+                </p>
+              )}
+              <p className="text-center type-meta text-muted-foreground sm:whitespace-nowrap">
+                By continuing, you agree to our{" "}
+                <Link href="/terms" className="underline underline-offset-2 hover:text-foreground">
+                  Terms
+                </Link>{" "}
+                and{" "}
+                <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+                  Privacy Policy
+                </Link>
+                .
               </p>
             </div>
-            <p className="max-w-xs text-center type-meta text-muted-foreground">
-              By continuing, you agree to our{" "}
-              <Link href="/terms" className="underline underline-offset-2 hover:text-foreground">
-                Terms
-              </Link>{" "}
-              and{" "}
-              <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
-                Privacy Policy
-              </Link>
-              .
-            </p>
           </div>
         </div>
       </div>
@@ -304,7 +335,7 @@ export function SignInCard({
               {shownStep === "username"
                 ? "This is how buyers and creators will see you."
                 : shownStep === "sent"
-                  ? `We sent a sign-in link to ${email}. Open it on this device to continue.`
+                  ? `We sent a code to ${email}. Enter it below.`
                   : "Get recipes, save favourites and share your own."}
             </CardDescription>
           </CardHeader>
@@ -336,22 +367,44 @@ export function SignInCard({
           )}
 
           {shownStep === "sent" && (
-            <CardFooter className="flex-col items-stretch gap-3">
-              <Button
-                size="pill"
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  setError(null)
-                  setStep("email")
-                }}
-              >
-                Use a different email
-              </Button>
-              <p className="text-center text-xs text-muted-foreground">
-                No email? Check spam, or wait a minute and try again.
-              </p>
-            </CardFooter>
+            <form onSubmit={submitCode} noValidate className="contents">
+              <CardContent>
+                <Field data-invalid={!!error}>
+                  <FieldLabel htmlFor="code">Code</FieldLabel>
+                  <Input
+                    id="code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    autoFocus
+                    maxLength={10}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                    aria-invalid={!!error}
+                    className="h-12 text-center text-xl font-semibold tracking-[0.4em]"
+                  />
+                  {error ? (
+                    <FieldError>{error}</FieldError>
+                  ) : (
+                    <FieldDescription>No email? Check spam, or wait a minute and try again.</FieldDescription>
+                  )}
+                </Field>
+              </CardContent>
+              <CardFooter className="flex-col items-stretch gap-3">
+                <Button type="submit" size="pill" className="w-full" disabled={busy}>
+                  {busy ? "Just a moment…" : "Continue"}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null)
+                    setStep("email")
+                  }}
+                  className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Use a different email
+                </button>
+              </CardFooter>
+            </form>
           )}
 
           {shownStep === "username" && (

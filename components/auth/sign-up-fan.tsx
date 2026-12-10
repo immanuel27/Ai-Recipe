@@ -29,13 +29,13 @@ const TURN = 90
  */
 export function SignUpFan() {
   return (
-    <div aria-hidden className="relative h-[20rem] w-full sm:h-[22rem] md:h-[31rem]">
+    <div aria-hidden className="relative h-[20rem] w-full sm:h-[22rem] md:h-auto md:min-h-[11rem] md:flex-1 md:[container-type:size] md:mask-b-from-75%">
       {Array.from({ length: CARDS }, (_, k) => {
         const angle = 120 - k * STEP // where it sits at the start (and when still)
         return (
           <div
             key={k}
-            className="absolute top-4 left-1/2 aspect-[9/14] w-36 -ml-18 origin-[50%_220%] animate-orbit overflow-hidden rounded-2xl bg-muted shadow-2xl ring-1 ring-foreground/10 motion-reduce:animate-none sm:w-40 sm:-ml-20 md:w-56 md:-ml-28 md:origin-[50%_280%]"
+            className="absolute top-4 left-1/2 aspect-[9/14] w-36 -ml-18 origin-[50%_220%] animate-orbit overflow-hidden rounded-2xl bg-muted shadow-2xl ring-1 ring-foreground/10 motion-reduce:animate-none sm:w-40 sm:-ml-20 md:-ml-[min(8rem,25cqh)] md:w-[min(16rem,50cqh)] md:origin-[50%_280%]"
             style={{
               transform: `rotate(${angle}deg)`,
               opacity: Math.abs(angle) <= 48 ? 1 : 0,

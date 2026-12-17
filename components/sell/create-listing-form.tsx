@@ -7,7 +7,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2Icon } from "lucide-react"
-import { FormProvider, useForm } from "react-hook-form"
+import { FormProvider, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { track } from "@/lib/analytics"
 
@@ -34,6 +34,9 @@ import { publishListing, updateListing } from "@/lib/supabase/publish"
 import type { Listing } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PAYMENTS_ENABLED } from "@/lib/flags"
+import { useSellerStatus } from "@/hooks/use-seller-status"
+import { VerifyToSell } from "@/components/sell/verify-to-sell"
+import { formatPrice } from "@/lib/format"
 
 const STEPS = [
   { id: "type", title: "What are you posting?", description: "Pick one. You can change it later." },
@@ -45,18 +48,25 @@ const STEPS = [
   },
 ] as const
 
+/** Only for a paid recipe by a creator Bachs hasn't verified yet: comes right before selling */
+const VERIFY_STEP = {
+  id: "verify",
+  title: "Verify to sell",
+  description: "A quick ID check with Bachs, then your recipe goes on sale.",
+} as const
+
 /**
  * Three-step posting flow, like posting on TikTok or Reels:
  * 1. Type (videos, photos, websites & apps)  2. Details (cover or site link, info, price)
  * 3. Recipe contents → Publish
+ * (4. Verify to sell: a paid recipe by a creator Bachs hasn't verified yet. They verify in a new
+ *    tab, or publish it free for now.)
  * Editing a post reuses it from Details on (the type stays), without drafts.
  */
 export function CreateListingForm({ editing }: { editing?: { listing: Listing; proof: ProofValues } } = {}) {
   const router = useRouter()
   const { user, addListing, updateListing: updateStored, draft: savedDraft, saveDraft, clearDraft, setFoundingNumber } = useAppStore()
   const draft = editing ? null : savedDraft
-  const steps = editing ? STEPS.slice(1) : STEPS
-  const stepFields = editing ? STEP_FIELDS.slice(1) : STEP_FIELDS
   const [step, setStep] = React.useState(() => draft?.step ?? 0)
   const [publishing, setPublishing] = React.useState(false)
   const topRef = React.useRef<HTMLDivElement>(null)
@@ -69,6 +79,20 @@ export function CreateListingForm({ editing }: { editing?: { listing: Listing; p
         : listingDefaults,
     mode: "onTouched",
   })
+
+  // Selling needs a verified Bachs seller account; the check comes after the recipe
+  const price = useWatch({ control: methods.control, name: "price" })
+  const cents = Number.isFinite(price) ? Math.round(price * 100) : 0
+  const wantsToSell = PAYMENTS_ENABLED && supabaseConfigured && cents > 0
+  const [verifyShown, setVerifyShown] = React.useState(false)
+  const { state: seller, refresh: refreshSeller } = useSellerStatus({ pollMs: verifyShown ? 5000 : undefined })
+  const sellerReady = seller !== "loading" && seller.status === "ready"
+  // Once shown, the step stays (now saying "You're verified") so the step count doesn't jump
+  const showVerify = wantsToSell && (!sellerReady || verifyShown)
+  const baseSteps = editing ? STEPS.slice(1) : STEPS
+  const baseFields = editing ? STEP_FIELDS.slice(1) : STEP_FIELDS
+  const steps = showVerify ? [...baseSteps, VERIFY_STEP] : baseSteps
+  const stepFields = showVerify ? [...baseFields, []] : baseFields
 
   // Announce a restored draft once; drop uploaded videos that didn't survive a reload
   const restoredRef = React.useRef(false)
@@ -106,25 +130,26 @@ export function CreateListingForm({ editing }: { editing?: { listing: Listing; p
   }, [draft, clearDraft, methods])
 
   function goTo(i: number) {
+    if (steps[i]?.id === "verify") setVerifyShown(true)
     setStep(i)
     topRef.current?.scrollIntoView({ block: "start" })
   }
 
   async function next() {
-    const ok = await methods.trigger([...stepFields[step]!] as (keyof ListingFormValues)[], {
+    const ok = await methods.trigger([...stepFields[at]!] as (keyof ListingFormValues)[], {
       shouldFocus: true,
     })
-    if (ok) goTo(step + 1)
+    if (ok) goTo(at + 1)
   }
 
   function onSaveDraft() {
-    saveDraft(methods.getValues(), step)
+    saveDraft(methods.getValues(), at)
     toast.success("Draft saved")
   }
 
   // e.g. a restored draft whose cover video didn't survive a reload
   function onInvalid(errors: Partial<Record<keyof ListingFormValues, unknown>>) {
-    const earlier = stepFields.findIndex((fields, i) => i < step && fields.some((f) => f in errors))
+    const earlier = stepFields.findIndex((fields, i) => i < at && fields.some((f) => f in errors))
     if (earlier !== -1) {
       goTo(earlier)
       toast.error(`Check the ${steps[earlier]!.title} step before ${editing ? "saving" : "publishing"}.`)
@@ -228,9 +253,16 @@ export function CreateListingForm({ editing }: { editing?: { listing: Listing; p
     }
   }
 
-  const current = steps[step]!
-  const isFirst = step === 0
-  const isLast = step === steps.length - 1
+  // e.g. the price went back to $0 on the verify step: that step is gone
+  const at = Math.min(step, steps.length - 1)
+  const current = steps[at]!
+  const isFirst = at === 0
+  const isLast = at === steps.length - 1
+  const onVerify = current.id === "verify"
+  const blockedOnVerify = onVerify && !sellerReady
+
+  // Not verified yet: put it up for free now (the price can be added once verified)
+  const publishFree = () => methods.handleSubmit((values) => publish({ ...values, price: 0 }), onInvalid)()
 
   // Buttons follow the step's position: Previous only after the first, Publish only on the last
   const footer = (
@@ -247,7 +279,7 @@ export function CreateListingForm({ editing }: { editing?: { listing: Listing; p
           variant="outline"
           size="pill"
           className="text-primary"
-          onClick={() => goTo(step - 1)}
+          onClick={() => goTo(at - 1)}
           disabled={publishing}
         >
           Previous step
@@ -271,13 +303,15 @@ export function CreateListingForm({ editing }: { editing?: { listing: Listing; p
           type="submit"
           size="pill"
           className={cn((!isFirst || editing) && "order-first col-span-2 sm:order-none")}
-          disabled={publishing}
+          disabled={publishing || blockedOnVerify}
         >
           {publishing && <Loader2Icon className="animate-spin" aria-hidden />}
           {isLast
             ? publishing
               ? editing ? "Saving…" : "Publishing…"
-              : editing ? "Save changes" : "Publish"
+              : onVerify
+                ? `${editing ? "Save" : "Publish"} for ${formatPrice(cents, { free: false })}`
+                : editing ? "Save changes" : "Publish"
             : "Continue"}
         </Button>
       </div>
@@ -295,7 +329,7 @@ export function CreateListingForm({ editing }: { editing?: { listing: Listing; p
         >
           <CardHeader className="items-center gap-1 border-b text-center">
             <span className="label-caps">
-              {editing ? "Editing · " : ""}Step {step + 1} of {steps.length}
+              {editing ? "Editing · " : ""}Step {at + 1} of {steps.length}
             </span>
             <CardTitle className="text-3xl font-bold tracking-tight">
               <h1>{current.title}</h1>
@@ -320,6 +354,19 @@ export function CreateListingForm({ editing }: { editing?: { listing: Listing; p
                 </div>
               ) : current.id === "details" ? (
                 <DetailsStep footer={footer} />
+              ) : onVerify ? (
+                <div className="flex flex-col gap-8">
+                  <VerifyToSell
+                    state={seller}
+                    refresh={refreshSeller}
+                    actions={
+                      <Button type="button" variant="ghost" size="pill" className="text-primary" disabled={publishing} onClick={publishFree}>
+                        {editing ? "Save as free for now" : "Publish free for now"}
+                      </Button>
+                    }
+                  />
+                  <div className="border-t pt-6">{footer}</div>
+                </div>
               ) : (
                 <div className="flex flex-col gap-8">
                   <RecipeStep />

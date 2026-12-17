@@ -1,9 +1,11 @@
 /**
- * Payments are off for now: every recipe is free. Prices are treated as $0
- * everywhere (lib/supabase/mappers.ts, lib/data.ts), and price, checkout, payout
- * and earnings UI is hidden. Flip to true to bring paid recipes back.
+ * Paid recipes through Bachs (bachs.io). Off: every recipe is free, prices are treated as $0
+ * everywhere (lib/supabase/mappers.ts, lib/data.ts), and price, checkout, payout and earnings UI
+ * is hidden. Switched by NEXT_PUBLIC_PAYMENTS_ENABLED=true (baked in at build time), so it can be
+ * on locally against the Bachs sandbox while the live site stays free. Server routes also need
+ * BACHS_API_KEY, BACHS_WEBHOOK_SECRET and SUPABASE_SECRET_KEY.
  */
-export const PAYMENTS_ENABLED = false
+export const PAYMENTS_ENABLED = process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === "true"
 
 /**
  * Email sign-in (a code typed on the page), shown as a quiet line under Google. Supabase's built-in mailer is

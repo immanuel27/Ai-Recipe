@@ -13,6 +13,7 @@ import { MediaCreditLine } from "@/components/listing/media-credit"
 import { PurchaseCard } from "@/components/listing/purchase-card"
 import { RecipeBreadcrumb } from "@/components/listing/recipe-breadcrumb"
 import { WhatsInside } from "@/components/listing/whats-inside"
+import { usePaidReturn } from "@/components/listing/use-paid-return"
 import { unlockHref, useRequireAccount } from "@/components/auth/use-require-account"
 import { CommentsPanel } from "@/components/comments/comments-panel"
 import { MasonryTile } from "@/components/explore/masonry-tile"
@@ -58,6 +59,9 @@ export function ListingDetail({
       setDialogOpen(true)
     }
   }
+
+  // Back from paying on Bachs (or paid earlier and never came back): unlock once confirmed
+  usePaidReturn({ slug: baseListing.slug, price: baseListing.price, unlocked }, revealRecipe)
 
   // Back from signing up to get this recipe (?unlock=1): unlock it now
   const unlockOnArrival = React.useRef(true)

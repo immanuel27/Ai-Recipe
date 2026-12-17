@@ -114,7 +114,8 @@ export const listingSchema = z
       .number("Enter a price.")
       .min(0, "Can't be negative.")
       .max(500, "$500 max.")
-      .refine((n) => Number.isInteger(n * 100), "Use whole cents."),
+      .refine((n) => Number.isInteger(Math.round(n * 1e6) / 1e4), "Use whole cents.")
+      .refine((n) => n === 0 || n >= 1, "Free, or at least $1."),
     bundleSlugs: z.array(z.string()),
   })
   .refine((v) => v.postType === "website" || !!v.media.url, {
@@ -176,7 +177,8 @@ export const listingDefaults: ListingFormValues = {
   editSteps: [],
   failures: [],
   pricingMode: "single",
-  price: 10,
+  // Free by default: a price needs payouts set up first (Profile → Payouts)
+  price: 0,
   bundleSlugs: [],
 }
 

@@ -5,6 +5,8 @@ import { EarningsCard } from "@/components/dashboard/earnings-card"
 import { MyListingsCard, RecentSalesCard } from "@/components/dashboard/lists"
 import { PayoutHistoryCard } from "@/components/dashboard/payout-history"
 import { ThresholdCard } from "@/components/dashboard/threshold-card"
+import { BachsPayoutsCard } from "@/components/dashboard/bachs-payouts-card"
+import { supabaseConfigured } from "@/lib/supabase/env"
 import { useSellerData } from "@/components/dashboard/use-seller-data"
 
 export function OverviewView() {
@@ -36,6 +38,18 @@ export function SalesView() {
 }
 
 export function PayoutsView() {
+  // Real payouts go through Bachs; the sample cards below are the demo (no Supabase)
+  if (supabaseConfigured) {
+    return (
+      <div className="max-w-xl">
+        <BachsPayoutsCard />
+      </div>
+    )
+  }
+  return <DemoPayoutsView />
+}
+
+function DemoPayoutsView() {
   const d = useSellerData()
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

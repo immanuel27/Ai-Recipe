@@ -16,9 +16,14 @@ import { Separator } from "@/components/ui/separator"
 import { InsetPanel } from "@/components/shared/inset-panel"
 import { MediaImage } from "@/components/shared/media-image"
 import { formatPrice } from "@/lib/format"
+import { startCheckout } from "@/lib/checkout"
+import { supabaseConfigured } from "@/lib/supabase/env"
 import type { Listing } from "@/lib/types"
 
-/** Fake checkout: confirms the price, then unlocks locally. No real payment. */
+/**
+ * Confirms the price, then pays on Bachs checkout (the recipe unlocks when Bachs confirms the
+ * payment). Demo mode (no Supabase) fakes it and unlocks locally.
+ */
 export function BuyDialog({
   listing,
   open,
@@ -31,9 +36,18 @@ export function BuyDialog({
   onConfirm: () => void
 }) {
   const [processing, setProcessing] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
 
   async function confirm() {
+    setError(null)
     setProcessing(true)
+    if (supabaseConfigured) {
+      // Off to Bachs; we only come back here if it couldn't start
+      const problem = await startCheckout(listing.slug)
+      setProcessing(false)
+      if (problem) setError(problem)
+      return
+    }
     await new Promise((r) => setTimeout(r, 700))
     setProcessing(false)
     onConfirm()
@@ -77,10 +91,13 @@ export function BuyDialog({
         <DialogFooter className="flex-col gap-3 sm:flex-col">
           <Button size="pill" className="w-full" onClick={confirm} disabled={processing}>
             {processing && <Loader2Icon className="animate-spin" aria-hidden />}
-            {processing ? "Processing…" : `Pay ${formatPrice(listing.price)}`}
+            {processing ? "Opening checkout…" : `Pay ${formatPrice(listing.price)}`}
           </Button>
+          {error && <p className="text-center text-sm text-destructive">{error}</p>}
           <p className="text-center text-xs text-muted-foreground">
-            Demo checkout. No payment is taken.
+            {supabaseConfigured
+              ? "Secure checkout by Bachs: card, bank transfer or mobile money."
+              : "Demo checkout. No payment is taken."}
           </p>
         </DialogFooter>
       </DialogContent>

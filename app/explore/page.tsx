@@ -4,10 +4,11 @@ import Link from "next/link"
 import { Logo } from "@/components/shell/logo"
 import { ExploreChips } from "@/components/explore/explore-chips"
 import { ExploreSidebar } from "@/components/explore/explore-sidebar"
-import { ExploreFeed } from "@/components/explore/explore-feed"
+import { ExploreFeed, type FeedItem, type XFeedItem } from "@/components/explore/explore-feed"
 import { ExploreSearch } from "@/components/explore/explore-search"
 import { filterListings, getCatalog, getFeedListings } from "@/lib/data"
 import { isBrowsing, parseExploreParams } from "@/lib/explore-params"
+import { getXPosts, type XPost } from "@/lib/from-x"
 import { posterSize } from "@/lib/poster-size"
 import { listingTools } from "@/lib/mock/tools"
 
@@ -17,8 +18,20 @@ export default async function ExplorePage(props: PageProps<"/explore">) {
   const sp = await props.searchParams
   const filters = parseExploreParams(sp)
   const browsing = isBrowsing(filters)
-  const [feed, { creators }] = await Promise.all([getFeedListings(), getCatalog()])
+  const [feed, { creators }, xPosts] = await Promise.all([getFeedListings(), getCatalog(), getXPosts()])
   const results = filterListings([...feed], filters, creators)
+
+  // From X posts join the plain browse views (no search, tool, style or paid-price filter):
+  // videos on All/Videos, motion graphics on All/Motion graphics. Always labelled as from X.
+  const showX =
+    !filters.q && filters.tool === "all" && !filters.tag && (filters.price === "any" || filters.price === "free")
+  const xMatches = showX
+    ? xPosts.filter((p) => filters.type === "all" || filters.type === p.kind)
+    : []
+  const items = mixInXPosts(
+    results.map((l) => ({ listing: l, creator: creators.find((c) => c.id === l.creatorId), size: posterSize(l.posterUrl) })),
+    xMatches
+  )
 
   const toolCounts: Record<string, number> = {}
   for (const l of feed) for (const t of listingTools(l)) toolCounts[t] = (toolCounts[t] ?? 0) + 1
@@ -44,12 +57,12 @@ export default async function ExplorePage(props: PageProps<"/explore">) {
               </div>
               <ExploreSearch filters={filters} />
             </div>
-            <ExploreChips filters={filters} count={results.length} filtered={!browsing} />
+            <ExploreChips filters={filters} count={items.length} filtered={!browsing} />
           </div>
 
-          {results.length > 0 ? (
+          {items.length > 0 ? (
             <ExploreFeed
-              items={results.map((l) => ({ listing: l, creator: creators.find((c) => c.id === l.creatorId), size: posterSize(l.posterUrl) }))}
+              items={items}
               initialSlug={typeof sp.r === "string" ? sp.r : undefined}
             />
           ) : (
@@ -92,4 +105,18 @@ export default async function ExplorePage(props: PageProps<"/explore">) {
       </div>
     </>
   )
+}
+
+/** One From X post after every 3 recipes (the rest at the end if recipes run out) */
+function mixInXPosts(recipes: FeedItem[], xPosts: XPost[]): (FeedItem | XFeedItem)[] {
+  const xs: XFeedItem[] = xPosts.map((p) => ({
+    xPost: p,
+    size: p.width && p.height ? { width: p.width, height: p.height } : null,
+  }))
+  const out: (FeedItem | XFeedItem)[] = []
+  recipes.forEach((r, i) => {
+    out.push(r)
+    if ((i + 1) % 3 === 0 && xs.length) out.push(xs.shift()!)
+  })
+  return [...out, ...xs]
 }

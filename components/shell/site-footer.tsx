@@ -12,6 +12,7 @@ const LINKS = [
   { label: "Videos", href: "/explore?type=video" },
   { label: "Images", href: "/explore?type=image" },
   { label: "Websites", href: "/explore?type=website" },
+  { label: "From X", href: "/from-x" },
   { label: "Start selling", href: "/sell" },
   { label: "Privacy", href: "/privacy" },
   { label: "Terms", href: "/terms" },

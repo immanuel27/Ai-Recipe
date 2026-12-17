@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { CanvasHeader, ScopeTabs } from "@/components/shell/canvas-header"
 import { Reel, type ReelEntry } from "@/components/discover/reel"
+import { XReel, type XReelEntry } from "@/components/discover/x-reel"
 import { useAppStore } from "@/components/providers/app-store"
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 import { applyAmbient, sampleAmbient } from "@/lib/ambient"
@@ -27,8 +28,14 @@ function isTypingTarget(el: EventTarget | null) {
   )
 }
 
+export type FeedEntry = ReelEntry | XReelEntry
+
+const isX = (e: FeedEntry): e is XReelEntry => "xPost" in e
+/** Stable id for hiding and keys (From X slugs live apart from recipe slugs) */
+const entryKey = (e: FeedEntry) => (isX(e) ? `x:${e.xPost.slug}` : e.listing.slug)
+
 /** Discover as reels. The canvas glow takes its colour from the reel on screen. */
-export function Reels({ items }: { items: ReelEntry[] }) {
+export function Reels({ items }: { items: FeedEntry[] }) {
   const scrollerRef = React.useRef<HTMLDivElement>(null)
   const [scope, setScope] = React.useState("all")
   const [active, setActive] = React.useState(0)
@@ -44,8 +51,9 @@ export function Reels({ items }: { items: ReelEntry[] }) {
 
   const list = React.useMemo(
     () =>
-      (scope === "following" ? items.filter((e) => following.includes(e.creator.id)) : items).filter(
-        (e) => !hidden.includes(e.listing.slug)
+      // Following shows only creators on Ai Recipy (From X posts have no one to follow here)
+      (scope === "following" ? items.filter((e) => !isX(e) && following.includes(e.creator.id)) : items).filter(
+        (e) => !hidden.includes(entryKey(e))
       ),
     [scope, items, following, hidden]
   )
@@ -115,17 +123,18 @@ export function Reels({ items }: { items: ReelEntry[] }) {
   }, [list])
 
   // Repaint the glow from the reel on screen; hand it back to the theme on the way out
-  const current = list[active]?.listing
+  const currentEntry = list[active]
+  const currentPoster = currentEntry ? (isX(currentEntry) ? currentEntry.xPost.posterUrl : currentEntry.listing.posterUrl) : null
   React.useEffect(() => {
-    if (!current) return
+    if (!currentPoster) return
     let live = true
-    sampleAmbient(current.posterUrl, resolvedTheme !== "light").then((a) => {
+    sampleAmbient(currentPoster, resolvedTheme !== "light").then((a) => {
       if (live && a) applyAmbient(a)
     })
     return () => {
       live = false
     }
-  }, [current, resolvedTheme])
+  }, [currentPoster, resolvedTheme])
   React.useEffect(() => () => applyAmbient(null), [])
 
   const goTo = React.useCallback(
@@ -169,20 +178,23 @@ export function Reels({ items }: { items: ReelEntry[] }) {
           aria-label="Reels"
           className="no-scrollbar md:min-h-0 md:flex-1 md:snap-y md:snap-mandatory md:overflow-y-scroll md:overscroll-contain"
         >
-          {list.map((entry, i) => (
-            <Reel
-              key={entry.listing.id}
-              entry={entry}
-              index={i}
-              active={i === active}
-              near={Math.abs(i - active) <= 1}
-              full={Math.abs(i - active) <= 2}
-              soundOn={soundOn}
-              soundBlocked={soundBlocked}
-              onSoundBlocked={() => setSoundBlocked(true)}
-              onHide={() => hide(entry.listing.slug)}
-            />
-          ))}
+          {list.map((entry, i) => {
+            const shared = {
+              index: i,
+              active: i === active,
+              near: Math.abs(i - active) <= 1,
+              full: Math.abs(i - active) <= 2,
+              soundOn,
+              soundBlocked,
+              onSoundBlocked: () => setSoundBlocked(true),
+              onHide: () => hide(entryKey(entry)),
+            }
+            return isX(entry) ? (
+              <XReel key={entryKey(entry)} entry={entry} {...shared} />
+            ) : (
+              <Reel key={entry.listing.id} entry={entry} {...shared} />
+            )
+          })}
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">

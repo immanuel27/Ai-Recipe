@@ -1,14 +1,42 @@
-import { Reels } from "@/components/discover/reels"
+import { connection } from "next/server"
+
+import { Reels, type FeedEntry } from "@/components/discover/reels"
 import { VideoIcon } from "@/components/icons"
 import { EmptyState } from "@/components/shared/empty-state"
 import { getCatalog, getFeedListings } from "@/lib/data"
+import { getXPosts } from "@/lib/from-x"
+
+/**
+ * Discover. Since 2026-12-17 (founder's call) the feed is shuffled on every visit: real
+ * creators' posts and From X posts mixed together, with the pinned From X posts first for
+ * now (until more creators post), then any seeded demo posts in their usual order.
+ */
+/** From X post slugs shown first, in this order (founder's pick, 2026-12-17) */
+const PINNED_X_SLUGS = ["tomw852-271963", "john-my07-352433"]
+/** With nothing pinned (or pinned posts removed), still open on a From X post */
+const X_POST_FIRST = true
 
 export default async function DiscoverPage() {
-  const [feed, { creators }] = await Promise.all([getFeedListings(), getCatalog()])
-  const items = feed.flatMap((listing) => {
+  // A new order for every visit
+  await connection()
+  const [feed, { creators }, xPosts] = await Promise.all([getFeedListings(), getCatalog(), getXPosts()])
+
+  const real: FeedEntry[] = []
+  const demo: FeedEntry[] = []
+  for (const listing of feed) {
     const creator = creators.find((c) => c.id === listing.creatorId)
-    return creator ? [{ listing, creator }] : []
-  })
+    if (creator) (listing.demo ? demo : real).push({ listing, creator })
+  }
+  const fromX: FeedEntry[] = xPosts.map((xPost) => ({ xPost }))
+
+  const pinned = PINNED_X_SLUGS.flatMap((slug) => fromX.filter((e) => "xPost" in e && e.xPost.slug === slug))
+  let mixed = shuffle([...real, ...fromX.filter((e) => !pinned.includes(e))])
+  if (pinned.length > 0) mixed = [...pinned, ...mixed]
+  else if (X_POST_FIRST) {
+    const first = mixed.findIndex((e) => "xPost" in e)
+    if (first > 0) mixed = [mixed[first]!, ...mixed.slice(0, first), ...mixed.slice(first + 1)]
+  }
+  const items = [...mixed, ...demo]
 
   if (items.length === 0) {
     return (
@@ -24,4 +52,13 @@ export default async function DiscoverPage() {
   }
 
   return <Reels items={items} />
+}
+
+/** Fisher–Yates */
+function shuffle<T>(list: T[]) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[list[i], list[j]] = [list[j]!, list[i]!]
+  }
+  return list
 }

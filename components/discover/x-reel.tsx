@@ -5,7 +5,7 @@ import Link from "next/link"
 import { toast } from "sonner"
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
-import { HideIcon, OpenIcon, PlayIcon, ShareIcon, SoundIcon, XBrandIcon } from "@/components/icons"
+import { GoIcon, HideIcon, PlayIcon, ShareIcon, SoundIcon, XBrandIcon } from "@/components/icons"
 import { CopyButton } from "@/components/shared/copy-button"
 import { CreatorAvatar } from "@/components/shared/creator-avatar"
 import { track } from "@/lib/analytics"
@@ -93,22 +93,23 @@ function XPromptCard({ post, className }: { post: XPost; className?: string }) {
         <p className="line-clamp-6 type-meta whitespace-pre-wrap text-muted-foreground">{post.prompt}</p>
       </div>
 
-      <div className="flex flex-col gap-2">
+      {/* Keep people on Ai Recipy: the full prompt page is the main action, X is a quiet link */}
+      <div className="flex flex-col items-center gap-3">
+        <Link
+          href={`/from-x/${post.slug}`}
+          className="flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          See full prompt
+        </Link>
         <a
           href={post.tweetUrl}
           target="_blank"
           rel="noreferrer"
-          className="flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex items-center gap-1 rounded-sm type-meta font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           View post on X
-          <OpenIcon aria-hidden className="size-4" />
+          <GoIcon aria-hidden className="size-3.5" />
         </a>
-        <Link
-          href={`/from-x/${post.slug}`}
-          className="self-center rounded-sm type-meta text-muted-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Full prompt and details
-        </Link>
       </div>
       <p className="type-meta text-muted-foreground">
         Shared publicly by @{post.authorHandle} on X. The video and prompt belong to them.

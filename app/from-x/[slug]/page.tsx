@@ -2,12 +2,11 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
-import { BackIcon, OpenIcon, XBrandIcon } from "@/components/icons"
+import { BackIcon, GoIcon, XBrandIcon } from "@/components/icons"
 import { CopyButton } from "@/components/shared/copy-button"
 import { CreatorAvatar } from "@/components/shared/creator-avatar"
 import { InsetPanel } from "@/components/shared/inset-panel"
 import { PageContainer } from "@/components/shell/page-container"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { BRAND } from "@/lib/brand"
 import { getXPost, promptSourceLabel } from "@/lib/from-x"
@@ -100,12 +99,16 @@ export default async function XPostPage(props: PageProps<"/from-x/[slug]">) {
               prompt belong to them.
             </p>
 
-            <Button asChild size="pill" className="w-full">
-              <a href={post.tweetUrl} target="_blank" rel="noreferrer">
-                View post on X
-                <OpenIcon className="size-4" aria-hidden />
-              </a>
-            </Button>
+            {/* A quiet link out: the prompt (and Copy) is what this page is for */}
+            <a
+              href={post.tweetUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 self-start rounded-sm text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              View post on X
+              <GoIcon className="size-4" aria-hidden />
+            </a>
 
             <a
               href={removeHref}

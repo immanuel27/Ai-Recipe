@@ -28,10 +28,12 @@ export default async function ExplorePage(props: PageProps<"/explore">) {
   const xMatches = showX
     ? xPosts.filter((p) => filters.type === "all" || filters.type === p.kind)
     : []
-  const items = mixInXPosts(
+  const mixed = mixInXPosts(
     results.map((l) => ({ listing: l, creator: creators.find((c) => c.id === l.creatorId), size: posterSize(l.posterUrl) })),
     xMatches
   )
+  // Trending is a mix: no creator gets a run of tiles (Newest and Price keep their strict order)
+  const items = filters.sort === "trending" ? spreadCreators(mixed) : mixed
 
   const toolCounts: Record<string, number> = {}
   for (const l of feed) for (const t of listingTools(l)) toolCounts[t] = (toolCounts[t] ?? 0) + 1
@@ -107,16 +109,51 @@ export default async function ExplorePage(props: PageProps<"/explore">) {
   )
 }
 
-/** One From X post after every 3 recipes (the rest at the end if recipes run out) */
+/** From X posts spread evenly through the recipes, so neither side bunches up */
 function mixInXPosts(recipes: FeedItem[], xPosts: XPost[]): (FeedItem | XFeedItem)[] {
   const xs: XFeedItem[] = xPosts.map((p) => ({
     xPost: p,
     size: p.width && p.height ? { width: p.width, height: p.height } : null,
   }))
+  if (recipes.length === 0) return xs
   const out: (FeedItem | XFeedItem)[] = []
+  let placed = 0
   recipes.forEach((r, i) => {
     out.push(r)
-    if ((i + 1) % 3 === 0 && xs.length) out.push(xs.shift()!)
+    const due = Math.round(((i + 1) * xs.length) / recipes.length)
+    while (placed < due) out.push(xs[placed++]!)
   })
-  return [...out, ...xs]
+  return out
+}
+
+/**
+ * Spread each creator's tiles evenly down the page (smooth weighted round-robin): a creator
+ * with a quarter of the posts gets about every fourth tile, from top to bottom, instead of a
+ * run at the top or the end. Each creator's own posts keep their order; ties go to whoever
+ * came first in the original order.
+ */
+function spreadCreators<T extends FeedItem | XFeedItem>(items: T[]): T[] {
+  const key = (item: T) => ("xPost" in item ? `x:${item.xPost.authorHandle.toLowerCase()}` : item.listing.creatorId)
+  const queues = new Map<string, T[]>()
+  for (const item of items) {
+    const k = key(item)
+    queues.set(k, [...(queues.get(k) ?? []), item])
+  }
+  const weight = new Map([...queues].map(([k, q]) => [k, q.length]))
+  const credit = new Map([...queues.keys()].map((k) => [k, 0]))
+  const out: T[] = []
+  while (out.length < items.length) {
+    let best: string | undefined
+    let total = 0
+    for (const [k, q] of queues) {
+      if (!q.length) continue
+      total += weight.get(k)!
+      credit.set(k, credit.get(k)! + weight.get(k)!)
+      // Map order is first appearance, so ">" keeps the earlier creator on a tie
+      if (best === undefined || credit.get(k)! > credit.get(best)!) best = k
+    }
+    out.push(queues.get(best!)!.shift()!)
+    credit.set(best!, credit.get(best!)! - total)
+  }
+  return out
 }

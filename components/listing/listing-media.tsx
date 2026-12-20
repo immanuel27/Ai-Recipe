@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { useVideoAspect } from "@/components/shared/fit-media"
 import { MediaCarousel } from "@/components/shared/media-carousel"
+import { WebsitePreview } from "@/components/listing/website-preview"
 import { clipSrc, useClipLoop } from "@/components/shared/use-clip"
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 import type { Listing } from "@/lib/types"
@@ -41,6 +42,7 @@ function usePhoneLandscape() {
 
 export function ListingMedia({ listing, className }: { listing: Listing; className?: string }) {
   if (listing.type === "video") return <ListingVideo listing={listing} className={className} />
+  if (listing.liveUrl) return <WebsitePreview listing={listing} className={className} />
 
   return (
     <div

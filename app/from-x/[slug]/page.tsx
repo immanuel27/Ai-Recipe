@@ -89,7 +89,13 @@ export default async function XPostPage(props: PageProps<"/from-x/[slug]">) {
             <InsetPanel className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="label-caps">Prompt</h2>
-                <CopyButton text={post.prompt} />
+                <CopyButton
+                  text={post.prompt}
+                  analytics={{
+                    event: "x_prompt_copied",
+                    properties: { slug: post.slug, handle: post.authorHandle, where: "from_x_page" },
+                  }}
+                />
               </div>
               <p className="max-h-96 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap">{post.prompt}</p>
             </InsetPanel>

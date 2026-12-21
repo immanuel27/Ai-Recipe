@@ -34,8 +34,11 @@ export function CopyButton({
   text,
   label = "Prompt",
   className,
+  analytics = { event: "prompt_copied", properties: { where: "recipe_page" } },
 }: {
   text: string
+  /** The PostHog event a copy records (From X posts count separately from recipes) */
+  analytics?: { event: string; properties?: Record<string, string> }
   /** What's being copied, for the screen-reader label and the toast */
   label?: string
   className?: string
@@ -52,7 +55,7 @@ export function CopyButton({
     if (await writeClipboard(text)) {
       setCopied(true)
       toast.success(`${label} copied`)
-      track("prompt_copied", { where: "recipe_page" })
+      track(analytics.event, analytics.properties)
     } else {
       toast.error("Couldn't copy. Select the text and copy it instead.")
     }

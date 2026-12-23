@@ -15,13 +15,13 @@ const TYPES: { value: PostType; title: string; description: string; icon: IconTy
   {
     value: "motion",
     title: "Motion graphics",
-    description: "Animation made with AI, like Claude Code, Cursor, Remotion or After Effects.",
+    description: "Animation made with AI or code.",
     icon: MotionIcon,
   },
   {
     value: "website",
     title: "Websites & apps",
-    description: "A site or app built with Lovable, Claude, ChatGPT, Figma Make or Framer. Just paste its link.",
+    description: "A site or app made with AI. Just paste its link.",
     icon: WebsiteIcon,
   },
 ]

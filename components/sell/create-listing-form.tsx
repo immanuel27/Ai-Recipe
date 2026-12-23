@@ -39,12 +39,12 @@ import { VerifyToSell } from "@/components/sell/verify-to-sell"
 import { formatPrice } from "@/lib/format"
 
 const STEPS = [
-  { id: "type", title: "What are you posting?", description: "Pick one. You can change it later." },
-  { id: "details", title: "Details", description: "Add your cover and post details." },
+  { id: "type", title: "What are you posting?", description: "" },
+  { id: "details", title: "Details", description: "" },
   {
     id: "recipe",
     title: "Recipe",
-    description: PAYMENTS_ENABLED ? "What buyers unlock. Only the prompts are required." : "What people unlock. Only the prompts are required.",
+    description: "Only the prompts are required.",
   },
 ] as const
 
@@ -323,7 +323,7 @@ export function CreateListingForm({ editing }: { editing?: { listing: Listing; p
       <div ref={topRef} className="scroll-mt-6">
         <Card
           className={cn(
-            "mx-auto w-full gap-8",
+            "mx-auto w-full gap-6",
             current.id === "details" ? "max-w-5xl" : "max-w-3xl"
           )}
         >
@@ -334,7 +334,7 @@ export function CreateListingForm({ editing }: { editing?: { listing: Listing; p
             <CardTitle className="text-3xl font-bold tracking-tight">
               <h1>{current.title}</h1>
             </CardTitle>
-            <p className="text-sm text-muted-foreground">{current.description}</p>
+            {current.description && <p className="text-sm text-muted-foreground">{current.description}</p>}
           </CardHeader>
 
           <form

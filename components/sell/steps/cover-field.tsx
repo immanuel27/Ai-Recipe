@@ -217,7 +217,8 @@ function MediaCover({ postType }: { postType: "video" | "photo" }) {
           handleFiles(e.dataTransfer.files)
         }}
         className={cn(
-          "relative aspect-4/5 w-full overflow-hidden rounded-2xl border border-border transition-colors",
+          // Smaller on phones so the whole post fits with little scrolling
+          "relative mx-auto aspect-4/5 w-full max-w-64 overflow-hidden rounded-2xl border border-border transition-colors md:max-w-none",
           hasMedia ? "bg-scrim" : "flex flex-col items-center justify-center gap-5 bg-card p-8 text-center",
           dragging && "border-primary bg-primary/5",
           error && !hasMedia && "border-destructive/60"
@@ -273,8 +274,8 @@ function MediaCover({ postType }: { postType: "video" | "photo" }) {
             </Button>
             <p className="max-w-64 text-sm text-muted-foreground">
               {wantsVideo
-                ? `One video up to ${MAX_ORIGINAL_MB} MB, made with AI. Upload the original export from your AI tool. Or drag it here.`
-                : `Up to ${MAX_IMAGES} images made with AI. Upload the original exports from your AI tool. Or drag them here.`}
+                ? `Up to ${MAX_ORIGINAL_MB} MB · made with AI`
+                : `Up to ${MAX_IMAGES} images · made with AI`}
             </p>
           </>
         )}

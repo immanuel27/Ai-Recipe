@@ -5,65 +5,86 @@ import { Controller, useFormContext, useWatch } from "react-hook-form"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Field,
-  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { needsProofLink, type ListingFormValues } from "@/components/sell/listing-schema"
+import type { ListingFormValues } from "@/components/sell/listing-schema"
 import { TagInput } from "@/components/sell/tag-input"
 import { CoverField } from "@/components/sell/steps/cover-field"
 import { ProofShotsField } from "@/components/sell/steps/proof-shots-field"
 import { PricingFields } from "@/components/sell/steps/pricing-step"
 import { ToolLogo } from "@/components/shared/tool-logo"
-import { getTool, toolsForPostType } from "@/lib/mock/tools"
+import { toolsForPostType } from "@/lib/mock/tools"
 import { cn } from "@/lib/utils"
 import { PAYMENTS_ENABLED } from "@/lib/flags"
 
-/** Step 2: cover (or the site's link and preview) on the left, post details on the right. */
+/**
+ * Step 2, kept as simple as posting on social media (founder's call, 2026-12-23): the cover,
+ * a title with an optional caption in one box, tool chips, tags and an optional proof link.
+ */
 export function DetailsStep({ footer }: { footer: React.ReactNode }) {
   const { register, control, formState } = useFormContext<ListingFormValues>()
   const { errors } = formState
-  const [postType, tools, media, proofShots] = useWatch({ control, name: ["postType", "tools", "media", "proofShots"] })
+  const [postType, proofShots] = useWatch({ control, name: ["postType", "proofShots"] })
   const options = toolsForPostType(postType)
-  const proofHint = tools.length === 1 ? getTool(tools[0]!)?.proofHint : undefined
-  // Optional, but it's how a post gets Verified (worth suggesting for untagged uploads)
-  const untagged = needsProofLink({ postType, media })
+  const proofError = !!errors.proofUrl || !!errors.proofShots
   // Screenshots are for motion graphics (rendered from code, so no share link or AI tag).
   // Older posts that already have some keep seeing them.
   const showShots = postType === "motion" || proofShots.length > 0
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12">
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12">
         <div className="md:sticky md:top-6 md:self-start">
           <CoverField />
         </div>
 
-        <div className="flex flex-col gap-8 md:pt-11">
-          <FieldGroup>
-            <Field data-invalid={!!errors.title}>
-              <FieldLabel htmlFor="title">Title</FieldLabel>
-              <Input
+        <div className="flex flex-col gap-5 md:pt-11">
+          <FieldGroup className="gap-4">
+            {/* Like a social post: a title and an optional caption in one box */}
+            <div
+              className={cn(
+                "flex flex-col rounded-2xl bg-card ring-1 ring-foreground/10 focus-within:ring-2 focus-within:ring-ring",
+                (errors.title || errors.description) && "ring-destructive/60"
+              )}
+            >
+              <label htmlFor="title" className="sr-only">
+                Title
+              </label>
+              <input
                 id="title"
-                className="h-11"
+                className="h-14 rounded-t-2xl bg-transparent px-4 text-lg font-semibold outline-none placeholder:text-muted-foreground"
                 placeholder="Add a title"
+                autoComplete="off"
                 aria-invalid={!!errors.title}
                 {...register("title")}
               />
-              <FieldError errors={[errors.title]} />
-            </Field>
+              <label htmlFor="description" className="sr-only">
+                Caption (optional)
+              </label>
+              <textarea
+                id="description"
+                rows={2}
+                className="field-sizing-content min-h-16 resize-none rounded-b-2xl bg-transparent px-4 pb-4 text-sm outline-none placeholder:text-muted-foreground"
+                placeholder="Say something about it (optional)"
+                aria-invalid={!!errors.description}
+                {...register("description")}
+              />
+            </div>
+            {(errors.title || errors.description) && (
+              <FieldError errors={[errors.title, errors.description].filter((e) => e !== undefined)} />
+            )}
 
             <Controller
               control={control}
               name="tools"
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel id="tools-label">Tools used</FieldLabel>
-                  <div role="group" aria-labelledby="tools-label" aria-describedby="tools-hint" className="flex flex-wrap gap-2">
+                  <FieldLabel id="tools-label">Tools</FieldLabel>
+                  <div role="group" aria-labelledby="tools-label" className="flex flex-wrap gap-2">
                     {options.map((t) => {
                       const on = field.value.includes(t.id)
                       return (
@@ -87,38 +108,10 @@ export function DetailsStep({ footer }: { footer: React.ReactNode }) {
                       )
                     })}
                   </div>
-                  <FieldDescription id="tools-hint">Pick every tool you used. The first is shown as the main one.</FieldDescription>
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
             />
-
-            <Field data-invalid={!!errors.proofUrl || !!errors.proofShots}>
-              <FieldLabel htmlFor="proofUrl">
-                Proof <span className="font-normal text-muted-foreground">(optional)</span>
-              </FieldLabel>
-              <Input
-                id="proofUrl"
-                type="url"
-                inputMode="url"
-                className="h-11"
-                placeholder="https://"
-                aria-invalid={!!errors.proofUrl}
-                aria-describedby="proofUrl-hint"
-                {...register("proofUrl")}
-              />
-              <FieldError errors={[errors.proofUrl]} />
-              {showShots && <ProofShotsField describedBy="proofUrl-hint" />}
-              <FieldDescription id="proofUrl-hint">
-                {showShots
-                  ? "Add a share link or up to 3 screenshots (your chat, terminal or project) to get the "
-                  : "Add the share link from your AI tool to get the "}
-                <strong>Verified</strong> badge.{" "}
-                {untagged && "Your file has no AI tag, so this is the best way to show it's AI-made. "}
-                {proofHint && `${proofHint} `}
-                <strong>Private:</strong> only the Ai Recipy team sees it, never the people who unlock your recipe.
-              </FieldDescription>
-            </Field>
 
             <Controller
               control={control}
@@ -130,30 +123,35 @@ export function DetailsStep({ footer }: { footer: React.ReactNode }) {
                     id="tags"
                     value={field.value}
                     onChange={field.onChange}
-                    placeholder="Add up to 10 tags"
+                    placeholder="Add tags, press Enter after each"
                     invalid={fieldState.invalid}
-                    describedBy="tags-hint"
                   />
-                  <FieldDescription id="tags-hint">Press Enter or comma after each tag.</FieldDescription>
                   <FieldError errors={[fieldState.error]} />
                 </Field>
               )}
             />
 
-            <Field data-invalid={!!errors.description}>
-              <FieldLabel htmlFor="description">Description</FieldLabel>
-              <Textarea
-                id="description"
-                rows={3}
-                placeholder="What makes your recipe worth trying?"
-                aria-invalid={!!errors.description}
-                {...register("description")}
+            <Field data-invalid={proofError}>
+              <FieldLabel htmlFor="proofUrl">
+                Proof <span className="font-normal text-muted-foreground">(optional)</span>
+              </FieldLabel>
+              <Input
+                id="proofUrl"
+                type="url"
+                inputMode="url"
+                className="h-11"
+                placeholder="Paste your AI share link"
+                aria-invalid={!!errors.proofUrl}
+                aria-describedby="proofUrl-hint"
+                {...register("proofUrl")}
               />
-              <FieldError errors={[errors.description]} />
+              <FieldError errors={[errors.proofUrl]} />
+              {showShots && <ProofShotsField describedBy="proofUrl-hint" />}
+              <FieldDescription id="proofUrl-hint">Gets you the Verified badge. Only our team sees it.</FieldDescription>
             </Field>
 
             {/* Payments are off for now: every recipe is free */}
-          {PAYMENTS_ENABLED && <PricingFields />}
+            {PAYMENTS_ENABLED && <PricingFields />}
 
             <Controller
               control={control}
@@ -166,12 +164,9 @@ export function DetailsStep({ footer }: { footer: React.ReactNode }) {
                     onCheckedChange={(v) => field.onChange(v === true)}
                     className="size-5"
                   />
-                  <FieldContent>
-                    <FieldLabel htmlFor="adult" className="font-semibold">
-                      Contains adult content
-                    </FieldLabel>
-                    <FieldDescription>Shown with an 18+ label.</FieldDescription>
-                  </FieldContent>
+                  <FieldLabel htmlFor="adult" className="font-semibold">
+                    Adult content (18+)
+                  </FieldLabel>
                 </Field>
               )}
             />

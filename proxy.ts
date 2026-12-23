@@ -1,20 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { needsAccount } from "@/lib/member-paths"
 import { updateSession } from "@/lib/supabase/proxy"
-
-/**
- * Pages that need an account. Everything else (the feed, Explore, recipe pages,
- * creator profiles) is open to everyone; unlocking, liking, saving, commenting
- * and following ask for sign-up in the page itself (useRequireAccount).
- */
-const MEMBER_PATHS = ["/sell", "/profile", "/dashboard", "/notifications", "/admin"]
-
-function needsAccount(pathname: string) {
-  return (
-    MEMBER_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
-    /^\/r\/[^/]+\/edit\/?$/.test(pathname)
-  )
-}
 
 /**
  * Keeps the Supabase session fresh, and sends signed-out visitors who open a

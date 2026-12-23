@@ -19,6 +19,7 @@ import { MAINTENANCE_MESSAGE, friendlyError } from "@/lib/supabase/errors"
 import type { SessionUser } from "@/lib/types"
 import { EMAIL_SIGNIN_ENABLED } from "@/lib/flags"
 import { identify, track } from "@/lib/analytics"
+import { needsAccount } from "@/lib/member-paths"
 import { detectInAppBrowser, openInChromeUrl, type InAppBrowser } from "@/lib/in-app-browser"
 
 type Step = "method" | "email" | "sent" | "username"
@@ -237,7 +238,8 @@ export function SignInCard({
         <span className="text-lg font-bold tracking-tight">Ai Recipy</span>
       </Link>
       <Button asChild variant="outline" size="sm" className="rounded-full bg-card/60 backdrop-blur-md">
-        <Link href={next === "/" || next.startsWith("/signin") ? "/" : next}>
+        {/* Back to where they were, unless that page needs an account (it would send them straight back here) */}
+        <Link href={next.startsWith("/signin") || needsAccount(next) ? "/" : next}>
           <ArrowLeftIcon aria-hidden />
           Keep browsing
         </Link>

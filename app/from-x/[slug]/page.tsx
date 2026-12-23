@@ -90,6 +90,7 @@ export default async function XPostPage(props: PageProps<"/from-x/[slug]">) {
               <div className="flex items-center justify-between gap-3">
                 <h2 className="label-caps">Prompt</h2>
                 <CopyButton
+                  guestLimited
                   text={post.prompt}
                   analytics={{
                     event: "x_prompt_copied",

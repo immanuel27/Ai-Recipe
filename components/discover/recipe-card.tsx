@@ -31,6 +31,8 @@ import { copyPrompt } from "@/lib/copy-prompt"
 import { markEngaged } from "@/components/shell/install-prompt"
 import { useRouter } from "next/navigation"
 import { track } from "@/lib/analytics"
+import { guestCopiedToast, hasGuestCopy, spendGuestCopy } from "@/lib/guest-copies"
+import { supabaseConfigured } from "@/lib/supabase/env"
 
 /** Fanned like prints; they spread a little more on hover. */
 const TAKE_REST = ["-rotate-6", "rotate-1", "rotate-7"]
@@ -188,10 +190,12 @@ export function RecipeCard({ listing: baseListing, className }: { listing: Listi
  * the full recipe and unlocks it (free) so the creator still gets the unlock.
  */
 function CopyPromptButton({ listing, owned, onBuy }: { listing: Listing; owned: boolean; onBuy: () => void }) {
-  const { purchase } = useAppStore()
+  const { purchase, user } = useAppStore()
   const requireAccount = useRequireAccount()
   const router = useRouter()
   const [state, setState] = React.useState<"idle" | "copying" | "copied">("idle")
+  // Signed out with a free copy left: copy now, ask for an account later
+  const guest = !user && supabaseConfigured
 
   React.useEffect(() => {
     if (state !== "copied") return
@@ -201,14 +205,19 @@ function CopyPromptButton({ listing, owned, onBuy }: { listing: Listing; owned: 
 
   async function copy() {
     if (state === "copying") return
-    if (!owned && !requireAccount("recipe", unlockHref(listing.slug))) return
+    const freeCopy = guest && listing.price === 0 && hasGuestCopy()
+    if (!owned && !freeCopy && !requireAccount("recipe", unlockHref(listing.slug))) return
     if (!owned && listing.price > 0) return onBuy()
     setState("copying")
     const result = await copyPrompt(listing)
     if (result === "copied") {
       setState("copied")
+      track("prompt_copied", { slug: listing.slug, where: "recipe_card", guest: freeCopy })
+      if (freeCopy) {
+        guestCopiedToast(spendGuestCopy())
+        return
+      }
       toast.success("Prompt copied")
-      track("prompt_copied", { slug: listing.slug, where: "recipe_card" })
       if (!owned) purchase(listing.slug)
       markEngaged()
       return

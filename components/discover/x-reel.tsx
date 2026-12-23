@@ -89,6 +89,7 @@ function XPromptCard({ post, className }: { post: XPost; className?: string }) {
         <div className="flex items-center justify-between gap-3">
           <p className="type-meta font-semibold">Prompt</p>
           <CopyButton
+            guestLimited
             text={post.prompt}
             analytics={{
               event: "x_prompt_copied",

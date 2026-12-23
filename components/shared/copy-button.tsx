@@ -4,7 +4,11 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { CheckIcon, CopyIcon } from "@/components/icons"
+import { useRequireAccount } from "@/components/auth/use-require-account"
+import { useAppStore } from "@/components/providers/app-store"
 import { track } from "@/lib/analytics"
+import { guestCopiedToast, hasGuestCopy, spendGuestCopy } from "@/lib/guest-copies"
+import { supabaseConfigured } from "@/lib/supabase/env"
 import { cn } from "@/lib/utils"
 
 /** Put text on the clipboard, with a fallback for browsers without the Clipboard API. */
@@ -35,8 +39,11 @@ export function CopyButton({
   label = "Prompt",
   className,
   analytics = { event: "prompt_copied", properties: { where: "recipe_page" } },
+  guestLimited = false,
 }: {
   text: string
+  /** Signed-out visitors get a few free copies (lib/guest-copies), then sign up */
+  guestLimited?: boolean
   /** The PostHog event a copy records (From X posts count separately from recipes) */
   analytics?: { event: string; properties?: Record<string, string> }
   /** What's being copied, for the screen-reader label and the toast */
@@ -44,6 +51,8 @@ export function CopyButton({
   className?: string
 }) {
   const [copied, setCopied] = React.useState(false)
+  const { user } = useAppStore()
+  const requireAccount = useRequireAccount()
 
   React.useEffect(() => {
     if (!copied) return
@@ -52,10 +61,13 @@ export function CopyButton({
   }, [copied])
 
   async function copy() {
+    const guest = guestLimited && !user && supabaseConfigured
+    if (guest && !hasGuestCopy() && !requireAccount("recipe")) return
     if (await writeClipboard(text)) {
       setCopied(true)
-      toast.success(`${label} copied`)
-      track(analytics.event, analytics.properties)
+      track(analytics.event, { ...analytics.properties, ...(guest && { guest: true }) })
+      if (guest) guestCopiedToast(spendGuestCopy())
+      else toast.success(`${label} copied`)
     } else {
       toast.error("Couldn't copy. Select the text and copy it instead.")
     }
